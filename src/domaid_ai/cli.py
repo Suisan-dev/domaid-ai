@@ -111,8 +111,15 @@ def main(argv: list[str] | None = None) -> int:
             if config
             else "運営者が DOMAID_AI_PROVIDER・DOMAID_AI_MODEL と認証（ANTHROPIC_API_KEY・OPENAI_API_KEY、または DOMAID_AI_AUTH=proxy）を設定する必要があります。"
         )
+        from .discover import limits_from_env
+
         try:
-            app = create_app(token=token, corpus=store, model=model, model_note=note)
+            limits = limits_from_env()
+        except ConfigError as error:
+            print(error, file=sys.stderr)
+            return 2
+        try:
+            app = create_app(token=token, corpus=store, model=model, model_note=note, discover_limits=limits)
         except ValueError as error:
             print(f"DOMAID_AI_TOKEN: {error}", file=sys.stderr)
             return 2

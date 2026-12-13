@@ -177,3 +177,24 @@ def test_propose_returns_candidates_checked_by_the_server(tmp_path, trait):
     )
     keep(f"approve-{trait}", added)
     assert added["status"] == "added" and added["ingested"]["chunks"] > 0
+
+
+def test_publisher_discovery_runs_two_rounds_with_web_search_and_server_checks():
+    """発行元の洗い出しを0周目と1周目だけ回す（Claude だけ。約10万トークン×4回）。内容の良し悪しは判定しない。"""
+    from domaid_ai.discover import DiscoverRequest, discover, fetch_page
+
+    config = ModelConfig.from_env()
+    if config is None or config.provider != "anthropic":
+        pytest.skip("Web検索は Claude だけ")
+    catalog = corpus_module.load_catalog(CORPUS)
+    target = {"label": "車載ソフトウェア（自動車の電子制御とOTAの更新）"}
+    first = discover(DiscoverRequest(target=target), catalog, model(), fetch_page, [], max_rounds=1)
+    keep("discover-0", first)
+    assert first["round"] == 0 and not first["done"]
+    assert first["map"]["organizations"], "団体が1件以上挙がる"
+    second = discover(
+        DiscoverRequest(target=target, map=first["map"]), catalog, model(), fetch_page, [], max_rounds=1
+    )
+    keep("discover-1", second)
+    assert second["done"] and second["stop_reason"] in ("saturated", "issues_filled", "max_rounds")
+    assert all(c["response_id"] for c in first["model_calls"] + second["model_calls"])

@@ -32,6 +32,9 @@
 | `POST /v1/profile` | `summary`、`paths[]`（ファイルのパス）、`manifests[{path,text}]`（依存関係の定義）、任意の `excerpts[{ref,text}]`、`use_model`（既定は偽） | `status:"candidate"`、`method:"rules"\|"rules+model"`、`traits[{id,label,found_by[],confidence:high\|low,evidence[{kind,signal,ref,matched}],model_evidence[{ref,start,end,lines,why}]}]`、`other_features[{label,why,evidence}]`、`questions`、`model{status:not_requested\|not_configured\|failed\|used, dropped?, material_truncated?, model_call?}`、`sources{applicable,not_applicable[{source_id,applies_when}]}`、`uncovered_traits`、`manifests_skipped`、`known_traits`、`limits`。`use_model` が偽ならモデルを呼ばない。モデルが未設定・失敗のときも、手がかりの結果を200で返す |
 | `POST /v1/sources/propose` | `summary`、`traits[]`（人が確かめた特徴の id）、`features[{label,why}]`（一覧にない特徴。`/v1/profile` の `other_features`）。どちらか1つ以上 | `status:"candidate"`、`candidates[{target,target_label,title,publisher,url,page_url,why,check{status:verified\|manual\|rejected\|already_listed, reasons, publisher?, title_found_in?, sha256?, bytes?, pages?, first_lines?}}]`、`not_found`、`skipped[{target,reason:"already_covered",source_ids}]`、`allowed_hosts`（検索を許したホスト）、`model_call`（`web_search_requests` を含む）、`limits`。文書のある特徴だけならモデルを呼ばない。モデルが未設定なら503、OpenAI では502（Web検索は Claude だけ） |
 | `POST /v1/sources/collected` | `url`、`title`、`publisher`、任意の `page_url`、`traits[]` か `new_trait{id,label}`、`approved_by`、任意の `manual`、任意の `proposal`（候補の `model_call`） | `status:"added"\|"awaiting_file"\|"already_listed"`、`source_id`、`document_id`、`ingested`（取り込みの記録。`awaiting_file` では null）、`ingest_command`（`awaiting_file` のとき）。モデルは呼ばない。発行元を確かめ、自動で取得する文書は形式・題名を取得し直して確かめる。通らなければ422で一覧を変えない |
+| `POST /v1/publishers/discover` | `target{trait}` か `target{label,why}`（一覧にない特徴）、`summary`、`jurisdictions`（既定 `["日本","国際"]`）、`map`（前の周の応答の `map`。初回は省く）、任意の `max_rounds`・`max_tokens`（サーバーの上限より小さくだけできる） | 1周分を行う。`status:"candidate"`、`round`、`done`、`stop_reason:"saturated"\|"issues_filled"\|"max_rounds"\|"token_budget"\|null`、`map{round,organizations[{host,name,short_name,kind,issues,paid,evidence[{url,quote,method,round}],found_by,first_round,listed,check{status:verified\|unverified\|rejected,trust:1\|2\|3,reasons,evidence[],host_matches}}],documents[{title,publisher,url,paid,clauses}],terms,unexplored,none_found,tokens_used}`、`saturation{named,known,ratio,threshold}`、`issues{論点:{label,organizations,none_found,filled}}`、`by_trust{level_3,level_2,level_1}`、`new_organizations`、`dropped[{host,name,reason}]`、`estimate`（0周目だけ）、`model_calls`、`limits`。モデルが未設定なら503、OpenAI では502、上限なら429 |
+| `POST /v1/publishers/approve` | `host`、`name`、`kind`、`traits[]` か `new_trait{id,label}`、`fetch:"auto"\|"manual"`、`note`、`approved_by`、任意の `organization`（洗い出しの応答の1件）と `discovery` | `status:"approved"`、`publisher`（合わせたあとの発行元。`approval` に了承した人・日時・根拠）。モデルは呼ばない。分野を問わない発行元は了承では足さない（ストックに書く）。ホストが登録の区分（`co.jp` など）・転載サイト・IPアドレスなら422 |
+| `POST /v1/publishers/reject` | `host`、`name`、`target`、`reason:"similar_name"\|"unrelated"\|"outdated"\|"paid_unusable"\|"other"`、`note`、`rejected_by` | `status:"rejected"`、`record`。次の洗い出しで、その分野から除く（`similar_name` は全分野から除く） |
 | `POST /v1/scan` | `system.summary`、`system.excerpts[{ref,text}]`、任意の `system.code_commit` と `system.screens`、`source_ids` か `traits`（どちらか一方）、`max_passages`、`answers[{question,answer}]`（ヒアリングの回答） | `findings[{status:"candidate", requirement, relevance, citations[{passage_id, source_id, document_id, domain, domain_label, group, group_label, source, document, version, page, origin, sha256, fetched_at, excerpt}], system_refs, verification{method, method_label, support, support_label, executable_check, how}, unknowns, personal_data, patient_data, priority}]`、`groups[{id,label}]`（画面で候補を並べる分類と順番）、`questions[{id,text,why,options}]`（ヒアリングの質問）、`priority_rule`、`not_covered`、`passages`、`limits` 候補の文（`requirement`）は、断片の要求をこのシステムに当てはめた具体的な一文にさせる（2026-11-21）。システムの説明とコードの抜粋にある言葉を使い、規程や権限の定めがシステムの動作に表れる場合は、その動作を書かせる。断片にない要求は足させず、当てはめ方が分からないときは断片の要求のまま書いて `unknowns` に分からない点を書かせる。根拠の断片の検証は変えていない。ヒアリングの質問（`questions`）は、答えによって試験で確かめられる候補の期待する結果が変わることだけに絞らせ、多くとも3件にする（2026-11-21。それまでは「照合や試験の組み立てに影響すること」を最大5件）。運用の予定や将来の計画のように、答えても試験の期待が変わらないことは質問にせず、必要なら候補の `unknowns` に書かせる |
 | `POST /v1/ask` | `question`、任意の `system` | 断片だけを根拠にした `answer`、`citations`（出典の形は scan と同じ）、`grounded`（根拠の断片があったか） |
 | `POST /v1/plan` | `system`（scan と同じ形）、`findings[{id,requirement,how,source?}]`、`answers`、`evidence[{ref,text}]?`、`run{runtime,entrypoints}?` | 試験の案 `tests[{id,name,kind,finding_ids,steps,pass,observation,trial?,trial_note?}]`、`not_planned[{finding_id,reason}]`。同じ候補を二つの試験に入れない。観測の種類は判定に使える種類だけ。案は人が了承するまで実行されない。`source: "concern"` の候補は、コードをたどって出た懸念で、懸念が起きていないことを確かめる試験にする（省略はガイドラインの候補。モデルへ渡す形も従来どおり）。`evidence` は懸念の候補の根拠の行の前後（行番号つき、`ref` は「パス:最初の行-最後の行」）で、照合で読んだファイルの抜粋とは別に渡す。照合をしていない懸念だけの案では、`system.excerpts` は空で、`evidence` だけがある。`ref` の末尾の `@コミット` は、前のコミットから引き継いだ懸念の根拠で、そのコミットの行であることを指示文で伝える |
@@ -105,11 +108,23 @@
 - 表の変更は `store.MIGRATIONS` に版の順に足し、起動時に `schema_migrations` を見て未適用のものだけを、鍵を取って適用する。適用済みの版は書き換えない。
 - 取り込みは文書ごとに、取得記録と断片を一つのトランザクションで置き換える。照合は `REPEATABLE READ` の読み取りで同じ時点の取得記録と断片を読む。
 - 利用額の記録は `usage_events`（版2）。ファイルに保存する場合は `corpus/data/usage.jsonl` に追記する。
-- 設計案にある発行元の了承・却下の記録、文書の版の系列、洗い出しの地図は、まだ表にない（洗い出しを作るときに足す）。ストックへの昇格（データベースから JSON に書き出す）も未実装。
+- 発行元の了承・却下は `approved_publishers`・`publisher_rejections`（版3）。設計案にある文書の版の系列と洗い出しの地図は、まだ表にない。ストックへの昇格（データベースから JSON に書き出す）も未実装。
 
 ファイルに保存する場合、取り込みは文書ごとに、取得記録（取得先・取得日・SHA-256）と断片を一つのファイル（`corpus/data/<文書ID>/snapshot.json`）にまとめ、一時ファイルから置き換える。照合は一度に読んだスナップショットから断片と取得記録を取るため、照合と同時に新版を取り込んでも、旧版の本文に新版のSHA-256を付けない。取り込みに失敗した場合は、以前の有効な版が残る。
 
 `verification.support` は、その確認の方法をdomaidがどこまで扱えるか（`judged` 判定できる・`recorded_only` 記録のみ・`inference` 推定・`unsupported` domaidでは観測できない・`human` 人による確認）。`executable_check` は `judged` のときだけ真で、それ以外の候補は試験が通っても未確認のまま残る。各応答の `model_call` には、指定したモデル名・APIが返したモデル名・応答のID・トークン数を記録する。
+
+### 発行元の洗い出し（`/v1/publishers/discover`、`discover.py`）
+
+2026-12-13 追記。設計案（https://claude.ai/artifact/YDHbH4dNjZETCNhSXQ4QUp ）のうち、その場の収集の洗い出しと、発行元の了承・却下を作った。
+
+- 1回の要求で1周を行う。0周目は探し方の違う2本（用語から・概説から）、1周目以降は地図からたどる2本（参照と刊行物・言葉で引き直す）を順に呼ぶ。周を回すのは domaid で、このサービスは状態を持たない（`/v1/investigate` と同じ）。地図は domaid が送り返すもので、前の周の確かめの結果もそのまま使う。
+- Web検索は検索先を限らず、転載サイトだけを除く（`blocked_domains`）。1回の呼び出しの検索は8回まで。呼び出しの名前は `publisher_discover` で、月の上限の8割で収集と一緒に止まる。
+- 止める条件：1周目以降で、この周に挙がった団体の7割以上が既知（飽和）、5つの論点（当局・業界団体・国際規格・分野を問わないセキュリティの基準・学会や実務の団体）のどれにも確かめた団体があるか「探したがなかった」とある、周の上限（既定4）、トークンの上限（既定60万）。トークンの上限は周の途中でも、次の呼び出しの前に確かめる。
+- 確かめ：ホストの形（IPアドレス・punycode・登録の区分・転載サイトを除く）、根拠のページを取得して団体名（法人格を除いた名前、略称も見る）があるか、ホストの最上位のページに団体名があるか（ないものは似た名前のホストの疑いとして `rejected`）。リダイレクトは同じホストか上位・下位のホストへの https の移動だけ追う。確からしさは、段階3（官公庁か了承済みの発行元のページが名前とリンクで参照）、段階2（団体自身のほかの、別のホストの2つ以上のページが名前を挙げる）、段階1（それ以外）。
+- 了承した発行元は、その特徴の収集（`/v1/sources/propose`）の検索先・取得先になる。同じホストを別の特徴でも了承すると対象の特徴を合わせる。却下は理由とともに残し、次の洗い出しでモデルに除く団体として渡し、サーバーでも落とす。
+- 保存：PostgreSQL では `approved_publishers`・`publisher_rejections`（版3）。ファイルでは了承を `corpus/catalog.json` の `publishers` に書き、却下を `corpus/data/publisher_rejections.jsonl` に追記する。ストックの `catalog.json` は PostgreSQL では書き換えない。
+- まだ作っていないもの：公的な名簿との照合、版の確認と改訂の検知、似た分野での地図の再利用と保存（地図は domaid が持つ）、ストックへの昇格、評価セット、未了承の候補の削除。
 
 ### 利用額の記録と月の上限（`usage.py`）
 
@@ -165,6 +180,7 @@ domaidが `run`（依存の少ないアプリとして試験環境で動かせ�
 
 - PostgreSQL の保存先は、手元の PostgreSQL 16 と CI のサービスコンテナで試験した。本番の運用（接続の数、バックアップ、断片が増えたときの読み込みの速さ）は確かめていない。照合のたびに断片を全部読むので、文書が増えたらデータベースの中で絞り込む形に変える必要がある。
 
+- 発行元の洗い出しの当たり外れ。評価セット（典拠からの取り出しとプーリング、最初は医療）はまだ作っていない。実際のモデルでは車載で0周目と1周目だけを通した（README の「確認」）。
 - 回答の品質の評価。候補の当たり外れを体系的に測っていない。
 - `/v1/investigate` は偽のモデルでだけ試験した。実際のモデルで往復を通すのは、domaidの側で往復を作った後に行う（Suisan-neki/domaid#230 の段階4）。
 - `/v1/ask` を実際のモデルで通した記録は、domaidの文書に見当たらない。

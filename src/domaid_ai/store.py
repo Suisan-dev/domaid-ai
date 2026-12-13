@@ -29,6 +29,7 @@ from .corpus import (
     Chunk,
     Group,
     IngestRecord,
+    Publisher,
     Snapshot,
     Source,
     Trait,
@@ -63,6 +64,16 @@ class Store(Protocol):
         """了承した収集の文書を足す。同じURL（source.collected['url']）が既にあれば足さずに、その出典を返す。"""
         ...
 
+    def add_publisher(self, publisher: Publisher, new_trait: Trait | None) -> Publisher:
+        """人が了承した発行元を足し、合わせたあとの発行元を返す。同じホストが既にあれば、対象の特徴を合わせる。"""
+        ...
+
+    def reject_publisher(self, record: dict[str, Any]) -> None:
+        """人が却下した発行元を、理由とともに記録する（次の洗い出しで除く）。"""
+        ...
+
+    def publisher_rejections(self) -> list[dict[str, Any]]: ...
+
     def record_usage(self, event: UsageEvent) -> None:
         """モデルの呼び出し1回の利用額を記録する（usage.py）。"""
         ...
@@ -83,9 +94,29 @@ def open_store(corpus: Path, database_url: str | None) -> Store:
     return FileStore(corpus)
 
 
-def with_collected(stock: dict[str, Any], rows: list[tuple[Source, Trait | None]]) -> dict[str, Any]:
-    """ストックの一覧（JSON）に、了承した収集の文書と、そのとき足した特徴を合わせる。"""
+# 了承で足した発行元と特徴。特徴だけの行（発行元が None）もある。
+PublisherRow = tuple[Publisher | None, Trait | None]
+
+
+def with_collected(
+    stock: dict[str, Any],
+    rows: list[tuple[Source, Trait | None]],
+    publishers: list[PublisherRow] | None = None,
+) -> dict[str, Any]:
+    """ストックの一覧（JSON）に、了承した収集の文書と発行元、そのとき足した特徴を合わせる。"""
     raw = json.loads(json.dumps(stock))
+    for publisher, trait in publishers or []:
+        if trait is not None:
+            raw.setdefault("traits", []).append(trait.model_dump())
+        if publisher is None:
+            continue
+        listed = raw.setdefault("publishers", [])
+        for i, current in enumerate(listed):
+            if current["host"] == publisher.host:
+                listed[i] = merge_publisher(Publisher.model_validate(current), publisher).model_dump()
+                break
+        else:
+            listed.append(publisher.model_dump())
     if rows:
         raw.setdefault("domains", {}).setdefault(COLLECTED_DOMAIN, COLLECTED_LABEL)
         if not any(g.get("id") == COLLECTED_GROUP for g in raw.setdefault("groups", [])):
@@ -95,6 +126,16 @@ def with_collected(stock: dict[str, Any], rows: list[tuple[Source, Trait | None]
             raw.setdefault("traits", []).append(trait.model_dump())
         raw.setdefault("sources", []).append(source.model_dump())
     return raw
+
+
+def merge_publisher(current: Publisher, approved: Publisher) -> Publisher:
+    """同じホストの発行元を合わせる。分野を問わない発行元（applies_to が空）は、そのまま分野を問わない。"""
+    if not current.applies_to:
+        return current
+    applies_to = list(dict.fromkeys([*current.applies_to, *approved.applies_to]))
+    return current.model_copy(
+        update={"applies_to": applies_to, "approval": approved.approval or current.approval}
+    )
 
 
 def _collected_url(source: Source) -> str:
@@ -146,6 +187,30 @@ class FileStore:
             Catalog.model_validate(merged)
             _write_atomically(path, json.dumps(merged, ensure_ascii=False, indent=2) + "\n")
         return None
+
+    def add_publisher(self, publisher: Publisher, new_trait: Trait | None) -> Publisher:
+        with _FILE_LOCK:
+            path = self.corpus / "catalog.json"
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            merged = with_collected(raw, [], [(publisher, new_trait)])
+            catalog = Catalog.model_validate(merged)
+            _write_atomically(path, json.dumps(merged, ensure_ascii=False, indent=2) + "\n")
+        return next(p for p in catalog.publishers if p.host == publisher.host)
+
+    def _rejections_path(self) -> Path:
+        return self.corpus / "data" / "publisher_rejections.jsonl"
+
+    def reject_publisher(self, record: dict[str, Any]) -> None:
+        path = self._rejections_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with _FILE_LOCK, path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    def publisher_rejections(self) -> list[dict[str, Any]]:
+        path = self._rejections_path()
+        if not path.exists():
+            return []
+        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
     # 利用額の記録。取り込んだ断片と同じく、リポジトリに入れないディレクトリに置く。
     def _usage_path(self) -> Path:
@@ -235,6 +300,25 @@ MIGRATIONS: list[tuple[int, str]] = [
         CREATE INDEX usage_events_provider_at ON usage_events (provider, at);
         """,
     ),
+    (
+        3,
+        """
+        CREATE TABLE approved_publishers (
+            host text PRIMARY KEY,
+            publisher jsonb NOT NULL,
+            new_traits jsonb NOT NULL DEFAULT '[]',
+            created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE TABLE publisher_rejections (
+            id bigserial PRIMARY KEY,
+            host text NOT NULL,
+            record jsonb NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX publisher_rejections_host ON publisher_rejections (host);
+        """,
+    ),
 ]
 
 # 変更の適用と、収集の文書を足す処理を、複数のサーバーの間で一つずつにするための鍵（pg_advisory_lock）。
@@ -283,11 +367,29 @@ class PostgresStore:
             for source, trait in rows
         ]
 
+    def _merged(self, conn, stock: dict[str, Any]) -> dict[str, Any]:
+        return with_collected(stock, self._rows(conn), self._stored_publishers(conn))
+
+    def _stored_publishers(self, conn) -> list[PublisherRow]:
+        rows = conn.execute(
+            "SELECT publisher, new_traits FROM approved_publishers ORDER BY created_at, host"
+        ).fetchall()
+        found: list[PublisherRow] = []
+        for publisher, new_traits in rows:
+            for trait in new_traits:
+                # 了承で足した特徴だけを先に入れる（発行元の applies_to が参照するため）。
+                found.append((None, Trait.model_validate(trait)))
+            found.append((Publisher.model_validate(publisher), None))
+        return found
+
+    def _stock(self) -> dict[str, Any]:
+        return json.loads((self.corpus / "catalog.json").read_text(encoding="utf-8"))
+
     def catalog(self) -> Catalog:
-        stock = json.loads((self.corpus / "catalog.json").read_text(encoding="utf-8"))
+        stock = self._stock()
         with self._connect() as conn:
-            rows = self._rows(conn)
-        return Catalog.model_validate(with_collected(stock, rows))
+            merged = self._merged(conn, stock)
+        return Catalog.model_validate(merged)
 
     def snapshots(self) -> dict[str, Snapshot]:
         found: dict[str, Snapshot] = {}
@@ -334,17 +436,18 @@ class PostgresStore:
     def add_collected(self, source: Source, new_trait: Trait | None) -> Source | None:
         url = _collected_url(source)
         Jsonb = self._psycopg.types.json.Jsonb
-        stock = json.loads((self.corpus / "catalog.json").read_text(encoding="utf-8"))
+        stock = self._stock()
         with self._connect() as conn:
             # 了承を一つずつ処理する（同じURLや同じ特徴の id を、別のサーバーが同時に足しても重ならない）。
             conn.execute("SELECT pg_advisory_xact_lock(%s)", (_COLLECT_LOCK,))
             rows = self._rows(conn)
-            current = Catalog.model_validate(with_collected(stock, rows))
+            publishers = self._stored_publishers(conn)
+            current = Catalog.model_validate(with_collected(stock, rows, publishers))
             existing = _existing(current, url)
             if existing:
                 return existing
             # 足したあとの一覧が読めることを確かめる（特徴の id の重複などを、書く前に見つける）。
-            Catalog.model_validate(with_collected(stock, [*rows, (source, new_trait)]))
+            Catalog.model_validate(with_collected(stock, [*rows, (source, new_trait)], publishers))
             conn.execute(
                 "INSERT INTO collected_sources (id, url, source, new_trait) VALUES (%s, %s, %s, %s)",
                 (
@@ -384,3 +487,42 @@ class PostgresStore:
             raw["cost_usd"] = float(raw["cost_usd"])
             found.append(event_from_dict(raw))
         return found
+
+    def add_publisher(self, publisher: Publisher, new_trait: Trait | None) -> Publisher:
+        Jsonb = self._psycopg.types.json.Jsonb
+        stock = self._stock()
+        with self._connect() as conn:
+            # 収集の了承と同じ鍵で一つずつ処理する（特徴の id を同時に足しても重ならない）。
+            conn.execute("SELECT pg_advisory_xact_lock(%s)", (_COLLECT_LOCK,))
+            merged = Catalog.model_validate(
+                with_collected(
+                    stock,
+                    self._rows(conn),
+                    [*self._stored_publishers(conn), (None, new_trait), (publisher, None)],
+                )
+            )
+            result = next(p for p in merged.publishers if p.host == publisher.host)
+            row = conn.execute(
+                "SELECT publisher, new_traits FROM approved_publishers WHERE host = %s FOR UPDATE",
+                (publisher.host,),
+            ).fetchone()
+            traits = [*(row[1] if row else []), *([new_trait.model_dump()] if new_trait else [])]
+            stored = merge_publisher(Publisher.model_validate(row[0]), publisher) if row else publisher
+            conn.execute(
+                "INSERT INTO approved_publishers (host, publisher, new_traits) VALUES (%s, %s, %s)"
+                " ON CONFLICT (host) DO UPDATE SET publisher = EXCLUDED.publisher,"
+                " new_traits = EXCLUDED.new_traits, updated_at = now()",
+                (publisher.host, Jsonb(stored.model_dump()), Jsonb(traits)),
+            )
+        return result
+
+    def reject_publisher(self, record: dict[str, Any]) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO publisher_rejections (host, record) VALUES (%s, %s)",
+                (record["host"], self._psycopg.types.json.Jsonb(record)),
+            )
+
+    def publisher_rejections(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            return [r for (r,) in conn.execute("SELECT record FROM publisher_rejections ORDER BY id")]

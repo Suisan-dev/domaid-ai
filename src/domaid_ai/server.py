@@ -15,8 +15,17 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 
 from . import corpus as corpus_module
+from . import discover as discover_module
 from .collect import ApproveRequest, CollectError, ProposeRequest, approve, propose
 from .dialogue import DialogueError, ExplainRequest, TurnRequest, explain, turn
+from .discover import (
+    DiscoverError,
+    DiscoverRequest,
+    PublisherApproveRequest,
+    PublisherRejectRequest,
+    approve_publisher,
+    reject_publisher,
+)
 from .flow import AskRequest, FlowError, PlanRequest, ask, plan
 from .investigate import InvestigateError, InvestigateRequest, investigate
 from .llm import Model, ModelError
@@ -84,6 +93,8 @@ def create_app(
     model: Model | None,
     model_note: str = "",
     fetch: Callable[[str], bytes] = corpus_module.fetch_url,
+    fetch_page: discover_module.FetchPage = discover_module.fetch_page,
+    discover_limits: tuple[int, int] = (discover_module.MAX_ROUNDS, discover_module.MAX_TOKENS),
 ) -> FastAPI:
     if len(token) < 16:
         raise ValueError("共有トークンは16文字以上にしてください")
@@ -164,6 +175,40 @@ def create_app(
             raise HTTPException(
                 status_code=502, detail=f"取得または取り込みに失敗しました: {error}"[:500]
             ) from error
+
+    @app.post("/v1/publishers/discover", dependencies=[Depends(authorized)])
+    def discover_endpoint(body: DiscoverRequest, model: Model = Depends(require_model)):
+        # 1周分を行い、更新した地図を返す。周を回すのは domaid（前の地図を map に入れて呼び直す）。
+        rounds, tokens = discover_limits
+        try:
+            return discover_module.discover(
+                body,
+                store.catalog(),
+                model,
+                fetch_page,
+                store.publisher_rejections(),
+                max_rounds=rounds,
+                max_tokens=tokens,
+            )
+        except DiscoverError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except ModelError as error:
+            raise model_failure(error) from error
+
+    @app.post("/v1/publishers/approve", dependencies=[Depends(authorized)])
+    def approve_publisher_endpoint(body: PublisherApproveRequest):
+        # 人が了承した発行元を、その特徴の検索先・取得先に足す。モデルは呼ばない。
+        try:
+            return approve_publisher(body, store)
+        except DiscoverError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+
+    @app.post("/v1/publishers/reject", dependencies=[Depends(authorized)])
+    def reject_publisher_endpoint(body: PublisherRejectRequest):
+        try:
+            return reject_publisher(body, store)
+        except DiscoverError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
 
     @app.post("/v1/scan", dependencies=[Depends(authorized)])
     def scan_endpoint(body: ScanRequest, model: Model = Depends(require_model)):
