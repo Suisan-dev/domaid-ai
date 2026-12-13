@@ -23,8 +23,16 @@ from .llm import Model, ModelError
 from .profile import ProfileRequest, profile
 from .scan import ScanError, ScanRequest, scan, unknown_traits
 from .store import Store, store_of
+from .usage import BudgetExceeded, MeteredModel
 
 MAX_BODY = 1024 * 1024
+
+
+def model_failure(error: Exception) -> HTTPException:
+    """処理の失敗を応答にする。月の上限で呼ばなかったときは 429、そのほかの失敗は 502。"""
+    if isinstance(error, BudgetExceeded):
+        return HTTPException(status_code=429, detail=str(error))
+    return HTTPException(status_code=502, detail=str(error))
 
 
 class BodyLimit:
@@ -104,6 +112,13 @@ def create_app(
             "ingested_documents": sorted(records),
         }
 
+    @app.get("/v1/usage", dependencies=[Depends(authorized)])
+    def usage():
+        # 今月の利用額（見積もり）と上限。記録していないとき（モデルが未設定・試験）は記録なしと返す。
+        if not isinstance(model, MeteredModel):
+            return {"status": "not_recorded"}
+        return {"status": "recorded", **model.report()}
+
     @app.get("/v1/sources", dependencies=[Depends(authorized)])
     def sources():
         catalog = store.catalog()
@@ -136,7 +151,7 @@ def create_app(
         except CollectError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
         except ModelError as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
+            raise model_failure(error) from error
 
     @app.post("/v1/sources/collected", dependencies=[Depends(authorized)])
     def approve_endpoint(body: ApproveRequest):
@@ -161,41 +176,41 @@ def create_app(
             # 断片と取得記録を一度に読んだ同じスナップショットから取る（取り込みと重なっても混ざらない）。
             return scan(body, store.snapshots(), catalog, model)
         except (ScanError, ModelError) as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
+            raise model_failure(error) from error
 
     @app.post("/v1/ask", dependencies=[Depends(authorized)])
     def ask_endpoint(body: AskRequest, model: Model = Depends(require_model)):
         try:
             return ask(body, store.snapshots(), store.catalog(), model)
         except (FlowError, ModelError) as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
+            raise model_failure(error) from error
 
     @app.post("/v1/plan", dependencies=[Depends(authorized)])
     def plan_endpoint(body: PlanRequest, model: Model = Depends(require_model)):
         try:
             return plan(body, model)
         except (FlowError, ModelError) as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
+            raise model_failure(error) from error
 
     @app.post("/v1/investigate", dependencies=[Depends(authorized)])
     def investigate_endpoint(body: InvestigateRequest, model: Model = Depends(require_model)):
         try:
             return investigate(body, model)
         except (InvestigateError, ModelError) as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
+            raise model_failure(error) from error
 
     @app.post("/v1/dialogue/turn", dependencies=[Depends(authorized)])
     def turn_endpoint(body: TurnRequest, model: Model = Depends(require_model)):
         try:
             return turn(body, model)
         except (DialogueError, ModelError) as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
+            raise model_failure(error) from error
 
     @app.post("/v1/results/explain", dependencies=[Depends(authorized)])
     def explain_endpoint(body: ExplainRequest, model: Model = Depends(require_model)):
         try:
             return explain(body, model)
         except (DialogueError, ModelError) as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
+            raise model_failure(error) from error
 
     return app

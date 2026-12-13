@@ -20,6 +20,7 @@ import os
 import tempfile
 import threading
 from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -35,6 +36,7 @@ from .corpus import (
     read_snapshot_files,
     write_snapshot,
 )
+from .usage import UsageEvent, event_from_dict, event_to_dict
 
 COLLECTED_DOMAIN = "collected"
 COLLECTED_GROUP = "collected"
@@ -60,6 +62,12 @@ class Store(Protocol):
     def add_collected(self, source: Source, new_trait: Trait | None) -> Source | None:
         """了承した収集の文書を足す。同じURL（source.collected['url']）が既にあれば足さずに、その出典を返す。"""
         ...
+
+    def record_usage(self, event: UsageEvent) -> None:
+        """モデルの呼び出し1回の利用額を記録する（usage.py）。"""
+        ...
+
+    def usage_since(self, provider: str, since: datetime) -> list[UsageEvent]: ...
 
 
 def store_of(target: Store | Path) -> Store:
@@ -139,6 +147,29 @@ class FileStore:
             _write_atomically(path, json.dumps(merged, ensure_ascii=False, indent=2) + "\n")
         return None
 
+    # 利用額の記録。取り込んだ断片と同じく、リポジトリに入れないディレクトリに置く。
+    def _usage_path(self) -> Path:
+        return self.corpus / "data" / "usage.jsonl"
+
+    def record_usage(self, event: UsageEvent) -> None:
+        path = self._usage_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with _FILE_LOCK, path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(event_to_dict(event), ensure_ascii=False) + "\n")
+
+    def usage_since(self, provider: str, since: datetime) -> list[UsageEvent]:
+        path = self._usage_path()
+        if not path.exists():
+            return []
+        found = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            event = event_from_dict(json.loads(line))
+            if event.provider == provider and datetime.fromisoformat(event.at) >= since:
+                found.append(event)
+        return found
+
 
 def _write_atomically(path: Path, text: str) -> None:
     with tempfile.NamedTemporaryFile(
@@ -180,6 +211,28 @@ MIGRATIONS: list[tuple[int, str]] = [
             text text NOT NULL,
             PRIMARY KEY (document_id, seq)
         );
+        """,
+    ),
+    (
+        2,
+        """
+        CREATE TABLE usage_events (
+            id bigserial PRIMARY KEY,
+            at timestamptz NOT NULL,
+            provider text NOT NULL,
+            purpose text NOT NULL,
+            requested_model text NOT NULL,
+            response_model text,
+            response_id text,
+            input_tokens bigint NOT NULL,
+            output_tokens bigint NOT NULL,
+            cached_input_tokens bigint NOT NULL,
+            cache_write_tokens bigint NOT NULL,
+            web_search_requests integer NOT NULL,
+            cost_usd numeric(14, 6) NOT NULL,
+            priced boolean NOT NULL
+        );
+        CREATE INDEX usage_events_provider_at ON usage_events (provider, at);
         """,
     ),
 ]
@@ -302,3 +355,32 @@ class PostgresStore:
                 ),
             )
         return None
+
+    _USAGE_COLUMNS = (
+        "at, provider, purpose, requested_model, response_model, response_id, input_tokens, output_tokens,"
+        " cached_input_tokens, cache_write_tokens, web_search_requests, cost_usd, priced"
+    )
+
+    def record_usage(self, event: UsageEvent) -> None:
+        values = event_to_dict(event)
+        names = [n.strip() for n in self._USAGE_COLUMNS.split(",")]
+        with self._connect() as conn:
+            conn.execute(
+                f"INSERT INTO usage_events ({self._USAGE_COLUMNS}) VALUES ({', '.join(['%s'] * len(names))})",
+                [values[n] for n in names],
+            )
+
+    def usage_since(self, provider: str, since: datetime) -> list[UsageEvent]:
+        names = [n.strip() for n in self._USAGE_COLUMNS.split(",")]
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"SELECT {self._USAGE_COLUMNS} FROM usage_events WHERE provider = %s AND at >= %s ORDER BY at, id",
+                (provider, since),
+            ).fetchall()
+        found = []
+        for row in rows:
+            raw = dict(zip(names, row, strict=True))
+            raw["at"] = raw["at"].isoformat()
+            raw["cost_usd"] = float(raw["cost_usd"])
+            found.append(event_from_dict(raw))
+        return found

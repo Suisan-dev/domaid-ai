@@ -94,7 +94,18 @@ def main(argv: list[str] | None = None) -> int:
         except ConfigError as error:
             print(error, file=sys.stderr)
             return 2
-        model = create_model(config) if config else None
+        model = None
+        if config:
+            from .usage import Budget, MeteredModel
+
+            # すべての呼び出しの利用額を保存先に記録し、月の上限を確かめる（usage.py）。
+            try:
+                model = MeteredModel(
+                    create_model(config), provider=config.provider, ledger=store, budget=Budget.from_env()
+                )
+            except ConfigError as error:
+                print(error, file=sys.stderr)
+                return 2
         note = (
             ""
             if config

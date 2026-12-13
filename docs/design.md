@@ -22,11 +22,12 @@
 
 ## HTTP API
 
-認証は共有トークン（`X-Domaid-AI-Token`、16文字以上）。既定は `127.0.0.1` で待ち受ける。入力は1MiBまで。モデルが未設定なら照合・対話は503。AIの応答がサーバーの検証を通らなければ502で、部分的な結果を返さない。
+認証は共有トークン（`X-Domaid-AI-Token`、16文字以上）。既定は `127.0.0.1` で待ち受ける。入力は1MiBまで。モデルが未設定なら照合・対話は503。AIの応答がサーバーの検証を通らなければ502で、部分的な結果を返さない。月の上限でモデルを呼ばなかったときは429（`/v1/profile` は止めず、手がかりだけの結果に `model.status:"failed"` と理由を付けて返す）。
 
 | 経路 | 入力 | 出力 |
 | --- | --- | --- |
 | `GET /v1/health` | — | モデルの設定状況、取り込み済みの文書 |
+| `GET /v1/usage` | — | 今月（UTC）の利用額の見積もり `spent_usd`、`monthly_budget_usd`、`state:"no_budget"\|"ok"\|"collection_stopped"\|"stopped"`、`calls`、`by_purpose{呼び出し名:{calls,cost_usd,web_search_requests}}`、`estimated_calls`（応答したモデルの単価が分からず見積もった回数）。記録していないときは `status:"not_recorded"` |
 | `GET /v1/sources` | — | 文書の一覧と取り込みの記録、分野（`domains`）と分類（`groups`） |
 | `POST /v1/profile` | `summary`、`paths[]`（ファイルのパス）、`manifests[{path,text}]`（依存関係の定義）、任意の `excerpts[{ref,text}]`、`use_model`（既定は偽） | `status:"candidate"`、`method:"rules"\|"rules+model"`、`traits[{id,label,found_by[],confidence:high\|low,evidence[{kind,signal,ref,matched}],model_evidence[{ref,start,end,lines,why}]}]`、`other_features[{label,why,evidence}]`、`questions`、`model{status:not_requested\|not_configured\|failed\|used, dropped?, material_truncated?, model_call?}`、`sources{applicable,not_applicable[{source_id,applies_when}]}`、`uncovered_traits`、`manifests_skipped`、`known_traits`、`limits`。`use_model` が偽ならモデルを呼ばない。モデルが未設定・失敗のときも、手がかりの結果を200で返す |
 | `POST /v1/sources/propose` | `summary`、`traits[]`（人が確かめた特徴の id）、`features[{label,why}]`（一覧にない特徴。`/v1/profile` の `other_features`）。どちらか1つ以上 | `status:"candidate"`、`candidates[{target,target_label,title,publisher,url,page_url,why,check{status:verified\|manual\|rejected\|already_listed, reasons, publisher?, title_found_in?, sha256?, bytes?, pages?, first_lines?}}]`、`not_found`、`skipped[{target,reason:"already_covered",source_ids}]`、`allowed_hosts`（検索を許したホスト）、`model_call`（`web_search_requests` を含む）、`limits`。文書のある特徴だけならモデルを呼ばない。モデルが未設定なら503、OpenAI では502（Web検索は Claude だけ） |
@@ -103,11 +104,21 @@
 - 一覧はストックに了承したものを合わせて作り、合わせたあとに検証する。了承は `pg_advisory_xact_lock` で一つずつ処理し、同じURLは `collected_sources.url` の一意の制約でも防ぐ。確かめている間に別のサーバーが同じURLを足した場合は `already_listed` を返す。
 - 表の変更は `store.MIGRATIONS` に版の順に足し、起動時に `schema_migrations` を見て未適用のものだけを、鍵を取って適用する。適用済みの版は書き換えない。
 - 取り込みは文書ごとに、取得記録と断片を一つのトランザクションで置き換える。照合は `REPEATABLE READ` の読み取りで同じ時点の取得記録と断片を読む。
-- 設計案にある発行元の了承・却下の記録、文書の版の系列、洗い出しの地図、利用額の記録は、まだ表にない（洗い出しを作るときに足す）。ストックへの昇格（データベースから JSON に書き出す）も未実装。
+- 利用額の記録は `usage_events`（版2）。ファイルに保存する場合は `corpus/data/usage.jsonl` に追記する。
+- 設計案にある発行元の了承・却下の記録、文書の版の系列、洗い出しの地図は、まだ表にない（洗い出しを作るときに足す）。ストックへの昇格（データベースから JSON に書き出す）も未実装。
 
 ファイルに保存する場合、取り込みは文書ごとに、取得記録（取得先・取得日・SHA-256）と断片を一つのファイル（`corpus/data/<文書ID>/snapshot.json`）にまとめ、一時ファイルから置き換える。照合は一度に読んだスナップショットから断片と取得記録を取るため、照合と同時に新版を取り込んでも、旧版の本文に新版のSHA-256を付けない。取り込みに失敗した場合は、以前の有効な版が残る。
 
 `verification.support` は、その確認の方法をdomaidがどこまで扱えるか（`judged` 判定できる・`recorded_only` 記録のみ・`inference` 推定・`unsupported` domaidでは観測できない・`human` 人による確認）。`executable_check` は `judged` のときだけ真で、それ以外の候補は試験が通っても未確認のまま残る。各応答の `model_call` には、指定したモデル名・APIが返したモデル名・応答のID・トークン数を記録する。
+
+### 利用額の記録と月の上限（`usage.py`）
+
+2026-12-13 追記。本人の決定で、月の上限（Claude は80ドル）は照合・推定・収集を含む Claude の全呼び出しに掛ける。起動時にモデルを `MeteredModel` で包み、呼び出しのたびに、用途（呼び出しの名前）・指定したモデルと応答したモデル・トークン数（キャッシュの読み書きを分けて）・Web検索の回数と、単価から見積もった利用額を保存先に記録する。上限は同じ保存先を使うサーバー全体で、提供元ごとに数える。
+
+- 呼び出しの前に今月の合計を読み、上限に達していれば呼ばずに止める（`BudgetExceeded`、HTTP 429）。上限の `DOMAID_AI_COLLECT_STOP_RATIO`（既定 0.8）に達したら、収集（`domaid_collect`、洗い出しの `publisher_discover`）だけ先に止める。
+- OpenAI のキーが更新されるまでは、上限に達しても別の提供元へ自動で切り替えない（2026-12-13、異論なしとして進めた案）。
+- 単価は Claude API の定価（2026-12-13 に料金のページで確認。Opus 5.5 は入力4・5分のキャッシュ書き込み5・読み0.20・出力20ドル／100万トークン、Web検索は1,000回で10ドル）。断りで代わりのモデルが答えたときは、そのモデルの単価で見積もる。
+- 限界：見積もりで請求額そのものではない。月は UTC の暦月で数える。応答が取れずに失敗した呼び出しは記録できない。確認は呼び出しの前なので、同時に走る呼び出しや1回の呼び出しの分だけ上限を超えうる。記録に失敗しても、モデルの答えは返す（ログに出す）。
 
 ### コードをたどる往復（`/v1/investigate`）
 

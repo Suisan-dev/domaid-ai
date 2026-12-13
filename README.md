@@ -87,6 +87,9 @@ uv run domaid-ai serve
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | なし | 選んだ提供元のキー。ほかの提供元のキーでは代用しない |
 | `DOMAID_AI_AUTH=proxy` | なし | プロキシが認証を付ける場合に、キーの代わりに指定する |
 | `DOMAID_AI_DATABASE_URL` | なし（ファイルに保存） | 一覧のうち了承したものと、取り込んだ断片を置く PostgreSQL（上の「保存先」） |
+| `DOMAID_AI_MONTHLY_BUDGET_USD` | なし（記録だけして止めない） | このサーバーの提供元への月の上限（米ドル、UTC の暦月）。照合・推定・収集を含むすべての呼び出しに掛ける。上限に達すると 429 で止める |
+| `DOMAID_AI_COLLECT_STOP_RATIO` | `0.8` | 上限のこの割合に達したら、収集（Web検索）だけ先に止める |
+| `DOMAID_AI_PRICES` | Claude の主なモデルの定価（2026-12-13 確認） | 単価の追加・上書き（JSON、100万トークンあたりの米ドル、`web_search` は1,000回あたり）。上限を使うときに単価の分からないモデル（OpenAI など）は、これを指定しないと起動しない |
 
 既定のモデルを Claude Opus 5.5 にした理由：照合とコードをたどる往復は、引用や根拠の行をサーバーが検証し、外れた応答は返さないので、モデルの読み違いはそのまま失敗と再実行の費用になる。Opus 5.5 は現行の Opus で、Opus 5 より単価が低い（入力 $4・出力 $20／100万トークン、2026-12 時点）。費用を下げたいときは `DOMAID_AI_MODEL=claude-sonnet-5-5`（入力 $2・出力 $10）や `DOMAID_AI_EFFORT=medium` に変える。Opus 5.5 の effort の既定は medium だが、読み違いの費用が大きいので high を指定している。品質と費用の比較はまだ実際のモデルで測っていない。
 
