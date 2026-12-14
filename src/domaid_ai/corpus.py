@@ -106,6 +106,8 @@ class Publisher(BaseModel):
     applies_to: list[str] = Field(default_factory=list)
     fetch: Literal["auto", "manual"] = "auto"
     note: str = ""
+    # 洗い出しで見つけて人が了承した発行元の記録（了承した人・日時・根拠・洗い出しの記録）。ストックの発行元は None。
+    approval: dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def _host_is_a_name(self) -> Publisher:

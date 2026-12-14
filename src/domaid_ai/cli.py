@@ -94,14 +94,32 @@ def main(argv: list[str] | None = None) -> int:
         except ConfigError as error:
             print(error, file=sys.stderr)
             return 2
-        model = create_model(config) if config else None
+        model = None
+        if config:
+            from .usage import Budget, MeteredModel
+
+            # すべての呼び出しの利用額を保存先に記録し、月の上限を確かめる（usage.py）。
+            try:
+                model = MeteredModel(
+                    create_model(config), provider=config.provider, ledger=store, budget=Budget.from_env()
+                )
+            except ConfigError as error:
+                print(error, file=sys.stderr)
+                return 2
         note = (
             ""
             if config
             else "運営者が DOMAID_AI_PROVIDER・DOMAID_AI_MODEL と認証（ANTHROPIC_API_KEY・OPENAI_API_KEY、または DOMAID_AI_AUTH=proxy）を設定する必要があります。"
         )
+        from .discover import limits_from_env
+
         try:
-            app = create_app(token=token, corpus=store, model=model, model_note=note)
+            limits = limits_from_env()
+        except ConfigError as error:
+            print(error, file=sys.stderr)
+            return 2
+        try:
+            app = create_app(token=token, corpus=store, model=model, model_note=note, discover_limits=limits)
         except ValueError as error:
             print(f"DOMAID_AI_TOKEN: {error}", file=sys.stderr)
             return 2

@@ -305,3 +305,18 @@ def test_claude_request_as_the_sdk_sends_it():
     assert body["fallbacks"] == "default"
     assert body["output_config"] == {"format": {"type": "json_schema", "schema": SCHEMA}, "effort": "high"}
     assert body["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+
+
+def test_claude_web_search_limits_hosts_or_blocks_repost_sites():
+    from domaid_ai.llm import WebSearch
+
+    model = _claude()
+    model.complete(instructions="i", payload={}, schema=SCHEMA, name="t", web_search=WebSearch(("go.jp",), 3))
+    model.complete(
+        instructions="i", payload={}, schema=SCHEMA, name="t", web_search=WebSearch((), 8, ("docplayer.jp",))
+    )
+    first, second = (sent["tools"][0] for sent in model.sent)
+    assert first["allowed_domains"] == ["go.jp"] and "blocked_domains" not in first
+    # 発行元の洗い出しは検索先を限らず、転載サイトだけを除く（API は両方を同時には受け付けない）。
+    assert second["blocked_domains"] == ["docplayer.jp"] and "allowed_domains" not in second
+    assert second["max_uses"] == 8

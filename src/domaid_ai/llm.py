@@ -24,13 +24,16 @@ Segment = tuple[str, bool]
 
 @dataclass(frozen=True)
 class WebSearch:
-    """モデルに使わせるWeb検索。検索先は allowed_domains のホスト（とその下位のホスト）に限る。
+    """モデルに使わせるWeb検索。allowed_domains を渡したときは、そのホスト（とその下位のホスト）に限る。
 
-    検索の結果はモデルが読むだけで、サーバーはモデルが挙げたURLを自分で取得して確かめる（collect.py）。
+    allowed_domains が空のときは検索先を限らず、blocked_domains のホストだけを除く（発行元の洗い出し。
+    Anthropic の API は両方を同時には受け付けない）。検索の結果はモデルが読むだけで、サーバーはモデルが挙げた
+    URLを自分で取得して確かめる（collect.py・discover.py）。
     """
 
     allowed_domains: tuple[str, ...]
     max_uses: int = 5
+    blocked_domains: tuple[str, ...] = ()
 
 
 class Model(Protocol):
@@ -222,7 +225,13 @@ class AnthropicModel:
                     "type": self.WEB_SEARCH_TOOL,
                     "name": "web_search",
                     "max_uses": web_search.max_uses,
-                    "allowed_domains": list(web_search.allowed_domains),
+                    **(
+                        {"allowed_domains": list(web_search.allowed_domains)}
+                        if web_search.allowed_domains
+                        else {"blocked_domains": list(web_search.blocked_domains)}
+                        if web_search.blocked_domains
+                        else {}
+                    ),
                 }
             ]
         messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
