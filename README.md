@@ -1,6 +1,6 @@
 # domaid-ai
 
-[domaid](https://github.com/Suisan-neki/domaid)に組み込むAIエージェント。モデルは Claude（Anthropic API）か OpenAI API を、運営者が環境変数で選ぶ。
+[domaid](https://github.com/Suisan-dev/domaid)に組み込むAIエージェント。モデルは Claude（Anthropic API）か OpenAI API を、運営者が環境変数で選ぶ。
 
 1. **ガイドラインとの照合**：システムの説明（構成・コードの抜粋）を、取り込んだガイドライン・規制・セキュリティの公開基準と照らし、該当しうる要求・確かめ方・未確認の点を、出典（文書・ページ・取得した文書のSHA-256）つきで返す。
 2. **対話による試験範囲の決定と結果の説明**：開発者の不安から、domaidの「確かめる部分」の下書きを作る。domaidの試験結果を受け取り、domaidが観測したこと・未確認のことを分けて説明する。
