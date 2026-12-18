@@ -1,7 +1,7 @@
 """domaidの観測の種類（domaid の src/coverage.rs の ObservationKind と support）。
 
 AIの試験範囲の案は、この一覧の種類だけを使う。domaid側でも登録時に検査する。
-写した元: Suisan-neki/domaid の src/coverage.rs。domaidの側が一覧を tests/contract/agent/observation-kinds.json に
+写した元: Suisan-dev/domaid の src/coverage.rs。domaidの側が一覧を tests/contract/agent/observation-kinds.json に
 書き出し、同じファイルをこのリポジトリの tests/contract/domaid/ に置く。名前と扱いがそのファイルと
 一致することを tests/test_contract.py で確かめる。
 """

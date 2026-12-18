@@ -1,6 +1,6 @@
 # 開発ガイド
 
-[domaid](https://github.com/Suisan-neki/domaid)に組み込むAIエージェント。domaidの開発ガイド（同リポジトリの `AGENTS.md`）の原則に従う。この文書はAIエージェント固有の決まりを加える。
+[domaid](https://github.com/Suisan-dev/domaid)に組み込むAIエージェント。domaidの開発ガイド（同リポジトリの `AGENTS.md`）の原則に従う。この文書はAIエージェント固有の決まりを加える。
 
 ## 役割の分担
 
