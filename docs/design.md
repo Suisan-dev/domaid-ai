@@ -29,6 +29,7 @@
 | `GET /v1/health` | — | モデルの設定状況、取り込み済みの文書 |
 | `GET /v1/usage` | — | 今月（UTC）の利用額の見積もり `spent_usd`、`monthly_budget_usd`、`state:"no_budget"\|"ok"\|"collection_stopped"\|"stopped"`、`calls`、`by_purpose{呼び出し名:{calls,cost_usd,web_search_requests}}`、`estimated_calls`（応答したモデルの単価が分からず見積もった回数）。記録していないときは `status:"not_recorded"` |
 | `GET /v1/sources` | — | 文書の一覧と取り込みの記録、分野（`domains`）と分類（`groups`） |
+| `GET /v1/requirements/{document_id}` | — | 人がレビューしてコミットした、その文書の要求の一覧（`corpus/requirements/<文書ID>.json`）。`document_id`、`source_id`、`document`、`version`、`domain`、`sha256`（一覧を書き出したときの文書の版）、`current_sha256`（今取り込んでいる版。未取り込みなら `null`）、`stale`（両者が違う）、`counts{total,reviewed}`、`requirements[{id,text,citation{document,page,sha256},observation,needed_fault,confirm_by,reviewed}]`。モデルは呼ばず、確かめ方の区分も返さない（区分は domaid が決める）。一覧にない文書と、一覧のない文書は404、コミットしたデータの形が不正なら500 |
 | `POST /v1/profile` | `summary`、`paths[]`（ファイルのパス）、`manifests[{path,text}]`（依存関係の定義）、任意の `excerpts[{ref,text}]`、`use_model`（既定は偽） | `status:"candidate"`、`method:"rules"\|"rules+model"`、`traits[{id,label,found_by[],confidence:high\|low,evidence[{kind,signal,ref,matched}],model_evidence[{ref,start,end,lines,why}]}]`、`other_features[{label,why,evidence}]`、`questions`、`model{status:not_requested\|not_configured\|failed\|used, dropped?, material_truncated?, model_call?}`、`sources{applicable,not_applicable[{source_id,applies_when}]}`、`uncovered_traits`、`manifests_skipped`、`known_traits`、`limits`。`use_model` が偽ならモデルを呼ばない。モデルが未設定・失敗のときも、手がかりの結果を200で返す |
 | `POST /v1/sources/propose` | `summary`、`traits[]`（人が確かめた特徴の id）、`features[{label,why}]`（一覧にない特徴。`/v1/profile` の `other_features`）。どちらか1つ以上 | `status:"candidate"`、`candidates[{target,target_label,title,publisher,url,page_url,why,check{status:verified\|manual\|rejected\|already_listed, reasons, publisher?, title_found_in?, sha256?, bytes?, pages?, first_lines?}}]`、`not_found`、`skipped[{target,reason:"already_covered",source_ids}]`、`allowed_hosts`（検索を許したホスト）、`model_call`（`web_search_requests` を含む）、`limits`。文書のある特徴だけならモデルを呼ばない。モデルが未設定なら503、OpenAI では502（Web検索は Claude だけ） |
 | `POST /v1/sources/collected` | `url`、`title`、`publisher`、任意の `page_url`、`traits[]` か `new_trait{id,label}`、`approved_by`、任意の `manual`、任意の `proposal`（候補の `model_call`） | `status:"added"\|"awaiting_file"\|"already_listed"`、`source_id`、`document_id`、`ingested`（取り込みの記録。`awaiting_file` では null）、`ingest_command`（`awaiting_file` のとき）。モデルは呼ばない。発行元を確かめ、自動で取得する文書は形式・題名を取得し直して確かめる。通らなければ422で一覧を変えない |
@@ -58,6 +59,16 @@
 `sources` は、指定した出典（指定がなければ一覧のすべて）ごとの状態をサーバーが返す：`not_in_catalog`（一覧にない）・`not_ingested`（取り込まれていない）・`not_selected`（取り込み済みだが、モデルに渡していない。`matched_passages` が1以上なら渡す件数に選ばれなかった（出典ごとに最上位の1件を先に選び、残りを全体の順位で埋める。出典の数が `max_passages`（既定20）より多い場合に起きる）、0なら説明と語が重なる断片が無かった。どちらも、その出典に該当する要求が無いことは示さない）・`used`（断片をモデルに渡した）。モデルの `not_covered` には任せない。
 
 優先度（`priority`）はモデルに決めさせず、決まった規則で付ける：該当の見込みが `likely` で個人に関する情報に関わる（`personal_data`）要求は `high`、どちらか一方なら `medium`、どちらでもなければ `low`。`patient_data` は `personal_data` と同じ値を返す移行のための旧名で、domaid が `personal_data` を読むようになったら外す（2026-12-10）。
+
+### 文書の要求の一覧（`corpus/requirements/`、`requirements.py`）
+
+domaid の「要求の地図」（domaid の `docs/詳細設計/要求の地図.md`、No.043）の元データ。文書（`documents[].id` の単位。例えば安全管理ガイドラインの編）ごとに1ファイル置く。AIが下書きし、人がレビューしてコミットするストックで、どちらの保存先でも読むだけにする（domaid の決定待ち一覧 D-011、本人、2026-12-21）。
+
+- 要求1件は `id`、`text`、`page`、`observation`（domaid の観測の種類の ID。動かさずに確かめるものは `null`）、`needed_fault`（観測に必要な故障。domaid の `TrialFault` の ID か、domaid にない故障の名前）、`confirm_by`（`observation` が `null` のときだけ。`code`・`declaration`・`interview`）、`reviewed`。
+- `observation` と `confirm_by` はどちらか一方だけ、`needed_fault` は `observation` があるときだけ書ける。要求の ID は文書の中で重ならない。
+- ファイルには、要求を書き出したときに読んだ文書の SHA-256 を書く。取り込み直して版が変わると、`/v1/requirements` は `stale` を真にして返す（古い一覧を新しい版の要求として扱わない）。
+- 観測の種類と故障の名前は形（英小文字・数字・`_`）だけを確かめ、domaid の一覧にあるかは確かめない。domaid の知らない種類や故障は、domaid が「基盤の外」に分けるため。
+- 確かめ方の区分（試す・調べる・聞く・基盤の外）は持たない。区分は domaid が、自分の観測の種類と故障の一覧から決める。
 
 ### 分野と分類（`corpus/catalog.json`）
 
@@ -186,6 +197,7 @@ domaidが `run`（依存の少ないアプリとして試験環境で動かせ�
 - `/v1/ask` を実際のモデルで通した記録は、domaidの文書に見当たらない。
 - 埋め込みによる検索。断片の検索は語の重なりだけ。
 - 特徴の推定の当たり外れ。`/v1/profile` の手がかりは一覧に書いた語だけで、実在のリポジトリで見落としや誤りを測っていない。domaid はまだ `/v1/profile` を呼ばず、`/v1/scan` に `traits` を渡していない。
+- 文書の要求の一覧は、形と読み出しの経路だけを作った（2026-12-21）。実在の文書の一覧はまだコミットしていない。AIによる下書きの作り方と、レビューの手順は未実装。
 - 規格の本文（ISO・IECなど）は扱わない。条項番号と、本人が書いた要約で扱うかは未決。
 
 提供事業者向けガイドライン（経済産業省のPDF）は、この開発環境から取得できないため、運営者が取得したファイルを `--file` で取り込んだ（2026-11-06。取り込み時の SHA-256 は `6583db9c…`）。

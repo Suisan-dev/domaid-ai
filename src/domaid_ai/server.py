@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 
 from . import corpus as corpus_module
 from . import discover as discover_module
+from . import requirements as requirements_module
 from .collect import ApproveRequest, CollectError, ProposeRequest, approve, propose
 from .dialogue import DialogueError, ExplainRequest, TurnRequest, explain, turn
 from .discover import (
@@ -149,6 +150,26 @@ def create_app(
                 for source in catalog.sources
             ],
         }
+
+    @app.get("/v1/requirements/{document_id}", dependencies=[Depends(authorized)])
+    def requirements_endpoint(document_id: str):
+        # 人がレビューしてコミットした要求の一覧を返す。モデルは呼ばず、区分も決めない（区分は domaid が決める）。
+        catalog = store.catalog()
+        try:
+            catalog.find(document_id)
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail=f"一覧にない文書です: {document_id}") from error
+        try:
+            data = requirements_module.load(store.corpus, document_id)
+        except requirements_module.RequirementsError as error:
+            # 文書IDの形の誤りは上の find で弾かれる。ここに来るのはコミットしたデータの誤り。
+            raise HTTPException(status_code=500, detail=str(error)[:500]) from error
+        if data is None:
+            raise HTTPException(
+                status_code=404, detail=f"この文書の要求の一覧はまだありません: {document_id}"
+            )
+        record = corpus_module.records(store).get(document_id)
+        return requirements_module.response(data, catalog, record)
 
     @app.post("/v1/profile", dependencies=[Depends(authorized)])
     def profile_endpoint(body: ProfileRequest):
