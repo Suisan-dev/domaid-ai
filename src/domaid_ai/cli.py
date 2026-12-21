@@ -1,4 +1,4 @@
-"""運営者が使うコマンド。文書の取り込み・一覧・サーバーの起動。"""
+"""運営者が使うコマンド。文書の取り込み・一覧・要求の一覧の下書き・サーバーの起動。"""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import os
 import sys
 from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 from . import corpus as corpus_module
 from .config import ConfigError, ModelConfig, corpus_dir, database_url, reject_old_names
@@ -24,6 +25,15 @@ def main(argv: list[str] | None = None) -> int:
         "--all", action="store_true", help="一覧のすべての文書（取得できないものは理由を出して飛ばす）"
     )
     ingest.add_argument("--file", type=Path, help="運営者が取得したファイルから取り込む")
+    requirements = sub.add_parser("requirements", help="文書の要求の一覧")
+    requirements_sub = requirements.add_subparsers(dest="requirements_command", required=True)
+    draft = requirements_sub.add_parser("draft", help="取り込んだ文書から、AIで要求の一覧の下書きを作る")
+    draft.add_argument("document_id")
+    draft.add_argument(
+        "--output", type=Path, help="書き出す先（既定は corpus/requirements/<文書ID>.json。既にあれば止める）"
+    )
+    draft.add_argument("--max-calls", type=int, default=40, help="モデルを呼ぶ回数の上限（既定 40）")
+    draft.add_argument("--dry-run", action="store_true", help="モデルを呼ばず、呼ぶ回数だけを出す")
     serve = sub.add_parser("serve", help="HTTP APIを起動する")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8787)
@@ -82,10 +92,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{document_id}: 取り込めません: {error}", file=sys.stderr)
         return 1 if failed else 0
 
+    if args.command == "requirements":
+        return _requirements(args, store)
+
     if args.command == "serve":
         import uvicorn
 
-        from .llm import create_model
         from .server import create_app
 
         token = os.environ.get("DOMAID_AI_TOKEN", "")
@@ -94,18 +106,12 @@ def main(argv: list[str] | None = None) -> int:
         except ConfigError as error:
             print(error, file=sys.stderr)
             return 2
-        model = None
-        if config:
-            from .usage import Budget, MeteredModel
-
-            # すべての呼び出しの利用額を保存先に記録し、月の上限を確かめる（usage.py）。
-            try:
-                model = MeteredModel(
-                    create_model(config), provider=config.provider, ledger=store, budget=Budget.from_env()
-                )
-            except ConfigError as error:
-                print(error, file=sys.stderr)
-                return 2
+        # すべての呼び出しの利用額を保存先に記録し、月の上限を確かめる（usage.py）。
+        try:
+            model = _metered_model(store)
+        except ConfigError as error:
+            print(error, file=sys.stderr)
+            return 2
         note = (
             ""
             if config
@@ -126,6 +132,64 @@ def main(argv: list[str] | None = None) -> int:
         uvicorn.run(app, host=args.host, port=args.port)
         return 0
     return 2
+
+
+def _metered_model(store: Any):
+    """運営者の設定からモデルを作り、利用額を記録して月の上限を確かめる形で包む。設定がなければ None。"""
+    from .llm import create_model
+    from .usage import Budget, MeteredModel
+
+    config = ModelConfig.from_env()
+    if not config:
+        return None
+    return MeteredModel(
+        create_model(config), provider=config.provider, ledger=store, budget=Budget.from_env()
+    )
+
+
+def _requirements(args: argparse.Namespace, store: Any) -> int:
+    from . import requirements_draft as drafting
+
+    catalog = store.catalog()
+    try:
+        catalog.find(args.document_id)
+    except KeyError:
+        print(f"一覧にない文書です: {args.document_id}", file=sys.stderr)
+        return 2
+    snapshot = store.snapshots().get(args.document_id)
+    if snapshot is None:
+        print(
+            f"{args.document_id} は取り込まれていません（domaid-ai ingest {args.document_id}）",
+            file=sys.stderr,
+        )
+        return 2
+    calls = len(drafting.batches(snapshot.chunks))
+    if args.dry_run:
+        print(
+            f"{args.document_id}: 断片 {len(snapshot.chunks)} 件、モデルを {calls} 回呼びます（上限 {args.max_calls} 回）"
+        )
+        return 0
+    try:
+        model = _metered_model(store)
+    except ConfigError as error:
+        print(error, file=sys.stderr)
+        return 2
+    if model is None:
+        print("モデルが設定されていません（DOMAID_AI_PROVIDER・DOMAID_AI_MODEL と認証）", file=sys.stderr)
+        return 2
+    try:
+        result = drafting.draft(args.document_id, snapshot, model, max_calls=args.max_calls)
+        path = drafting.write(result.data, store.corpus, args.output)
+    except Exception as error:  # 上限・応答の誤り・書き出し先の衝突は、理由を出して止める
+        print(f"{args.document_id}: 下書きを作れません: {error}"[:1000], file=sys.stderr)
+        return 1
+    print(
+        f"{path}: 要求 {len(result.data.requirements)} 件（すべて未確認）、受け取らなかった項目 {len(result.dropped)} 件、"
+        f"モデルの呼び出し {result.calls} 回"
+    )
+    for item in result.dropped[:20]:
+        print(f"  受け取らなかった: {item['reason']}: {item['text'][:60]}", file=sys.stderr)
+    return 0
 
 
 def _warn_if_title_missing(catalog: corpus_module.Catalog, document_id: str, file: Path) -> None:

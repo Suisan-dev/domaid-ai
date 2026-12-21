@@ -46,6 +46,8 @@ class Requirement(BaseModel):
     # interview（人の申告・文書・体制）。
     confirm_by: Literal["code", "declaration", "interview"] | None = None
     reviewed: bool = False
+    # 下書きで AI が書いた、仕分けの理由（domaid の一覧にない観測の種類・故障を挙げた理由を含む）。人が確かめる手がかり。
+    note: str | None = Field(default=None, max_length=1000)
 
     @model_validator(mode="after")
     def _one_way_to_confirm(self) -> Requirement:
@@ -126,6 +128,7 @@ def response(data: RequirementList, catalog: Catalog, record: IngestRecord | Non
                 "needed_fault": r.needed_fault,
                 "confirm_by": r.confirm_by,
                 "reviewed": r.reviewed,
+                "note": r.note,
             }
             for r in data.requirements
         ],
