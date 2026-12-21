@@ -52,7 +52,8 @@ BUILTIN_PRICES: dict[str, Price] = {
 }
 
 # 上限に近づいたら先に止める呼び出し（その場の収集）。照合などは上限まで続ける。
-COLLECTION_CALLS = frozenset({"domaid_collect", "publisher_discover"})
+# その場で費用をかける呼び出し。上限の8割で、照合などより先に止める。要求の一覧の下書きは、長い文書で呼び出しが多くなるので入れる。
+COLLECTION_CALLS = frozenset({"domaid_collect", "publisher_discover", "requirements_draft"})
 DEFAULT_COLLECT_STOP_RATIO = 0.8
 
 

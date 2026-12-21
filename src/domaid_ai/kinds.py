@@ -44,6 +44,21 @@ OBSERVATION_KINDS: dict[str, str] = {
 
 HUMAN = "human"
 
+# domaid が試験で起こせる故障（domaid の `src/trial.rs` の `TrialFault`）。要求の一覧の下書きで、観測に必要な故障の候補に使う。
+# `normal`（故障なし）と、基盤の側の観測を止める `skip_state_read`（対象に起こす故障ではない）は入れない。
+TRIAL_FAULTS: dict[str, str] = {
+    "storage_read_only": "保存先を書き込み不可にする",
+    "storage_is_directory": "保存先に同名のディレクトリを置く",
+    "network_unavailable": "外部への通信を遮断する",
+    "storage_directory_read_only": "保存先のディレクトリを書き込み不可にする",
+    "server_not_started": "待つプロセス（受信側など）を起動しない",
+    "database_stopped": "データベースのコンテナを止める",
+    "database_unreachable": "対象とデータベースの間の通信を切る",
+    "volume_read_only": "保存先のボリュームを読み取り専用にする",
+    "http_rejected": "宣言したHTTP要求を試験用サーバーで拒否する",
+    "relay_cut": "対象とDBの間の接続を、指定した文の途中で切る",
+}
+
 # domaidがその方法でどこまで扱えるか。executable は、domaidの試験で観測して判定できる場合だけ真。
 SUPPORT_LABELS = {
     JUDGED: "domaidの試験で観測し、判定できる",
