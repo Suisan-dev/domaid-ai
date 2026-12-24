@@ -57,6 +57,8 @@ TRIAL_FAULTS: dict[str, str] = {
     "volume_read_only": "保存先のボリュームを読み取り専用にする",
     "http_rejected": "宣言したHTTP要求を試験用サーバーで拒否する",
     "relay_cut": "対象とDBの間の接続を、指定した文の途中で切る",
+    "process_terminated": "操作の途中で、対象のプロセスに終了の合図（SIGTERM）を送る",
+    "process_killed": "操作の途中で、対象のプロセスを強制終了する（SIGKILL）",
 }
 
 # domaidがその方法でどこまで扱えるか。executable は、domaidの試験で観測して判定できる場合だけ真。
