@@ -141,3 +141,35 @@ def test_committed_lists_are_well_formed():
     for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
         catalog.find(path.stem)
         assert requirements.load(REPO_CORPUS, path.stem) is not None
+
+
+def test_axes_are_returned_and_default_to_empty(corpus):
+    data = valid(sha_of(corpus))
+    data["requirements"][0].update(
+        rasis=["integrity", "security"], processes=["development"], test_levels=["system"]
+    )
+    write(corpus, data)
+    body = get(corpus).json()
+    first, second = body["requirements"][0], body["requirements"][1]
+    assert (first["rasis"], first["processes"], first["test_levels"]) == (
+        ["integrity", "security"],
+        ["development"],
+        ["system"],
+    )
+    assert (second["rasis"], second["processes"], second["test_levels"]) == ([], [], [])
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("rasis", ["performance"]),
+        ("processes", ["coding"]),
+        ("test_levels", ["acceptance"]),
+        ("rasis", ["security", "security"]),
+    ],
+)
+def test_unknown_or_repeated_axis_values_are_rejected(corpus, field, value):
+    data = valid(sha_of(corpus))
+    data["requirements"][0][field] = value
+    write(corpus, data)
+    assert get(corpus).status_code == 500

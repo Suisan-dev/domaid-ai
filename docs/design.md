@@ -70,6 +70,10 @@ domaid の「要求の地図」（domaid の `docs/詳細設計/要求の地図.
 - 観測の種類と故障の名前は形（英小文字・数字・`_`）だけを確かめ、domaid の一覧にあるかは確かめない。domaid の知らない種類や故障は、domaid が「基盤の外」に分けるため。
 - 確かめ方の区分（試す・調べる・聞く・基盤の外）は持たない。区分は domaid が、自分の観測の種類と故障の一覧から決める。
 - 下書きは `domaid-ai requirements draft <文書ID>`（`requirements_draft.py`）で作る。取り込んだ断片をページの順に約1万2千字ずつ分けてモデルに渡し、要求の文を断片から一字も変えずに写させる。断片の中にない文（言い換え・要約）、渡していない断片を指す項目、形の誤り、前と同じ文は受け取らず、理由を出す。観測の種類は domaid の一覧（`kinds.OBSERVATION_KINDS`。コードを読む `code_inspection` は除き、`confirm_by: code` で書かせる）、故障は `kinds.TRIAL_FAULTS`（domaid の `TrialFault` から写した）から選ばせ、当てはまらなければ新しい名前と理由（`note`）を書かせる。
+- 要求には、当たる観点・工程・テストの段階を配列で持たせる（Suisan-dev/domaid-ai#46・#47、2026-12-24）。どれも省略でき、既存の一覧と互換。知らない値と重なった値は形の不正として返さない。
+  - `rasis`：RASIS の観点。`reliability`（信頼性）・`availability`（可用性）・`serviceability`（保守性）・`integrity`（完全性）・`security`（安全性）。
+  - `processes`：IPA 共通フレーム2013（JIS X 0160:2012 ベース）のプロセスの大きなまとまり。`agreement`（合意）・`development`（開発）・`operation`（運用）・`maintenance`（保守）・`disposal`（廃棄）・`support`（文書化・構成管理・品質保証・検証・妥当性確認などの支援）・`organization`（組織とプロジェクトの管理）。下位のプロセスまでは分けない（公開されている図の文字から読める範囲で決めたため。細かい階層は原図や書籍で確かめていない）。共通フレームの本文は取り込まず、AI への指示には工程の名前と自分の言葉の短い説明だけを書く。
+  - `test_levels`：V字モデルのテストの段階。`unit`・`integration`・`system`・`operation`（運用テスト・受入れ）。
 - 下書きはすべて `reviewed: false` で書く。既にあるファイルは上書きしない（`--output` で別のファイルに出す）。呼び出しは `requirements_draft` として利用額を記録し、収集と同じく上限の8割で止める。`--max-calls`（既定40回）を超える文書は呼ぶ前に止め、`--dry-run` で呼ぶ回数だけを出す。
 
 ### 分野と分類（`corpus/catalog.json`）

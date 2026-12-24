@@ -16,7 +16,7 @@ from typing import Any
 from .corpus import Chunk, Snapshot
 from .kinds import INFERENCE, OBSERVATION_KINDS, SUPPORT_LABELS, TRIAL_FAULTS
 from .llm import Model, strict_object
-from .requirements import RequirementList, path_of
+from .requirements import PROCESSES, RASIS, TEST_LEVELS, RequirementList, path_of
 
 CALL_NAME = "requirements_draft"
 # 1回の呼び出しで渡す断片の文字数の目安。長い文書はページの順に分けて呼ぶ。
@@ -35,7 +35,11 @@ INSTRUCTIONS = """あなたは、ガイドラインや規格の文書から「�
    - 観測に故障（保存先が書き込めない、通信が切れる、処理の途中でプロセスが止まる、など）を起こす必要があれば、needed_fault に書きます。faults の一覧から選び、当てはまるものがなければ新しい名前を作り、note に理由を書きます。故障が要らなければ null にします。
    - 動かしても分からないなら observation と needed_fault を null にし、confirm_by に code（コードや設定を読む）、declaration（構成の宣言と突き合わせる）、interview（人に聞く、文書・体制を見る）のどれかを書きます。
    - observation と confirm_by は、どちらか一方だけを書きます。
-3. note には、仕分けの理由を1〜2文で書きます。適合しているかどうかは判定しません。
+3. 要求ごとに、当たるものをすべて配列で書きます。分からなければ空の配列にします。
+   - rasis：信頼性（reliability：故障しにくさ）、可用性（availability：使いたいときに使えるか）、保守性（serviceability：故障を早く直せるか）、完全性（integrity：データが矛盾したり壊れたりしないか）、安全性（security：不正なアクセスや漏えいを防げるか）。
+   - processes：その要求を主に守る工程。agreement（取得・供給の合意）、development（要件定義から設計・構築・結合・テスト・導入まで）、operation（運用）、maintenance（保守）、disposal（廃棄）、support（文書化・構成管理・品質保証・検証・妥当性確認・レビュー・監査・問題解決）、organization（組織やプロジェクトの管理、教育、体制）。
+   - test_levels：その要求をどのテストの段階で確かめるか。unit（単体テスト）、integration（結合テスト）、system（システムテスト）、operation（運用テスト・受入れ）。動かさずに確かめる要求は空でよい。
+4. note には、仕分けの理由を1〜2文で書きます。適合しているかどうかは判定しません。
 """
 
 _SCHEMA = strict_object(
@@ -52,6 +56,9 @@ _SCHEMA = strict_object(
                         "type": ["string", "null"],
                         "enum": ["code", "declaration", "interview", None],
                     },
+                    "rasis": {"type": "array", "items": {"type": "string", "enum": list(RASIS)}},
+                    "processes": {"type": "array", "items": {"type": "string", "enum": list(PROCESSES)}},
+                    "test_levels": {"type": "array", "items": {"type": "string", "enum": list(TEST_LEVELS)}},
                     "note": {"type": "string"},
                 }
             ),
@@ -137,6 +144,9 @@ def draft(document_id: str, snapshot: Snapshot, model: Model, *, max_calls: int)
                     "needed_fault": entry.get("needed_fault") if entry.get("observation") else None,
                     "confirm_by": None if entry.get("observation") else entry.get("confirm_by"),
                     "reviewed": False,
+                    "rasis": entry.get("rasis") or [],
+                    "processes": entry.get("processes") or [],
+                    "test_levels": entry.get("test_levels") or [],
                     "note": str(entry.get("note") or "")[:1000] or None,
                 }
             )
@@ -176,6 +186,14 @@ def _reject_reason(entry: Any, by_id: dict[str, Chunk]) -> str | None:
         return "observation と confirm_by のどちらか一方だけを書いていない"
     if observation is None and fault is not None:
         return "観測がないのに故障を書いている"
+    for name, allowed in (("rasis", RASIS), ("processes", PROCESSES), ("test_levels", TEST_LEVELS)):
+        values = entry.get(name) or []
+        if (
+            not isinstance(values, list)
+            or any(v not in allowed for v in values)
+            or len(set(values)) != len(values)
+        ):
+            return f"{name} の値が不正"
     return None
 
 
