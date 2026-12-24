@@ -144,3 +144,29 @@ def test_cli_draft_uses_the_metered_model_and_writes_the_file(corpus, monkeypatc
     model2 = FakeModel({"requirements": []})
     monkeypatch.setattr(cli, "_metered_model", lambda store: model2)
     assert cli.main(["requirements", "draft", "synthetic-main"]) == 1
+
+
+def test_draft_keeps_axes_and_drops_items_with_unknown_axis_values(corpus):
+    snap = snapshot_of(corpus)
+    cid = snap.chunks[0].id
+    model = FakeModel(
+        {
+            "requirements": [
+                item(
+                    cid,
+                    STORE_TEXT,
+                    observation="database_rows",
+                    rasis=["integrity"],
+                    processes=["development"],
+                    test_levels=["system"],
+                ),
+                item(cid, SEND_TEXT, confirm_by="interview", rasis=["performance"]),
+            ]
+        }
+    )
+    result = requirements_draft.draft("synthetic-main", snap, model, max_calls=5)
+    [r] = result.data.requirements
+    assert (r.rasis, r.processes, r.test_levels) == (["integrity"], ["development"], ["system"])
+    assert result.dropped[0]["reason"] == "rasis の値が不正"
+    schema_item = model.calls[0]["schema"]["properties"]["requirements"]["items"]["properties"]
+    assert set(schema_item["processes"]["items"]["enum"]) == set(requirements.PROCESSES)

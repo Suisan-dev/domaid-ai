@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -24,6 +24,18 @@ DOCUMENT_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 IDENTIFIER = r"^[a-z0-9][a-z0-9_.-]{0,63}$"
 SNAKE = r"^[a-z][a-z0-9_]{0,63}$"
 MAX_REQUIREMENTS = 2000
+
+# 要求の地図で軸ごとの割合を出すための分類（domaid の #362・#367・#368）。値の意味は docs/design.md の「文書の要求の一覧」。
+Rasis = Literal["reliability", "availability", "serviceability", "integrity", "security"]
+# IPA 共通フレーム2013（JIS X 0160:2012 ベース）のプロセスの大きなまとまり。下位のプロセスまでは分けない。
+Process = Literal[
+    "agreement", "development", "operation", "maintenance", "disposal", "support", "organization"
+]
+# V字モデルのテストの段階。operation は運用テスト（受入れ）。
+TestLevel = Literal["unit", "integration", "system", "operation"]
+RASIS: tuple[str, ...] = get_args(Rasis)
+PROCESSES: tuple[str, ...] = get_args(Process)
+TEST_LEVELS: tuple[str, ...] = get_args(TestLevel)
 
 
 class RequirementsError(ValueError):
@@ -46,6 +58,10 @@ class Requirement(BaseModel):
     # interview（人の申告・文書・体制）。
     confirm_by: Literal["code", "declaration", "interview"] | None = None
     reviewed: bool = False
+    # 当たる観点・工程・テストの段階。複数に当たることがあるので配列。分からなければ空。
+    rasis: list[Rasis] = Field(default_factory=list, max_length=5)
+    processes: list[Process] = Field(default_factory=list, max_length=7)
+    test_levels: list[TestLevel] = Field(default_factory=list, max_length=4)
     # 下書きで AI が書いた、仕分けの理由（domaid の一覧にない観測の種類・故障を挙げた理由を含む）。人が確かめる手がかり。
     note: str | None = Field(default=None, max_length=1000)
 
@@ -59,6 +75,13 @@ class Requirement(BaseModel):
             raise ValueError(f"{self.id}: observation と confirm_by は同時に書けません")
         if self.observation is None and self.needed_fault is not None:
             raise ValueError(f"{self.id}: needed_fault は observation があるときだけ書けます")
+        for name, values in (
+            ("rasis", self.rasis),
+            ("processes", self.processes),
+            ("test_levels", self.test_levels),
+        ):
+            if len(set(values)) != len(values):
+                raise ValueError(f"{self.id}: {name} の値が重なっています")
         return self
 
 
@@ -128,6 +151,9 @@ def response(data: RequirementList, catalog: Catalog, record: IngestRecord | Non
                 "needed_fault": r.needed_fault,
                 "confirm_by": r.confirm_by,
                 "reviewed": r.reviewed,
+                "rasis": list(r.rasis),
+                "processes": list(r.processes),
+                "test_levels": list(r.test_levels),
                 "note": r.note,
             }
             for r in data.requirements
