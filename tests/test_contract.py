@@ -91,7 +91,10 @@ def test_observation_kinds_have_the_same_names_and_support_as_domaid():
     assert OBSERVATION_KINDS == shared
     # 画面とHTTPの観測は、domaidと同じ名前で、判定に使えるものと記録だけのものを分ける。
     assert shared["browser_attribute"] == shared["browser_header"] == "judged"
-    assert shared["screen_structure"] == shared["http_exchanges"] == "recorded_only"
+    # 画面の入力欄と、やり取りの URL は、domaid が判定条件に使えるようになった（domaid#380）。
+    assert shared["screen_structure"] == shared["http_exchanges"] == "judged"
+    assert shared["browser_cookie"] == shared["sent_mail"] == "judged"
+    assert shared["traffic_summary"] == "recorded_only"
 
 
 def test_screens_sent_by_domaid_reach_the_model_with_the_commit_and_the_images_kept_apart(login_corpus):
@@ -279,7 +282,7 @@ def test_a_plan_request_carries_the_screens_to_the_model_and_can_use_the_attribu
     assert payload["system"]["screens"]["image_digests"] == {"web": "sha256:" + "c" * 64}
     assert payload["findings"] == body["findings"]
     assert "browser_attribute" in {k["id"] for k in payload["observation_kinds"]}
-    assert "screen_structure" not in {k["id"] for k in payload["observation_kinds"]}, (
+    assert "traffic_summary" not in {k["id"] for k in payload["observation_kinds"]}, (
         "記録だけの種類は判定に使えない"
     )
     instructions = model.calls[0]["instructions"]

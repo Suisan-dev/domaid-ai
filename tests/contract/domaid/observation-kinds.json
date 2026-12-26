@@ -64,12 +64,20 @@
     "support": "judged"
   },
   {
+    "id": "browser_cookie",
+    "support": "judged"
+  },
+  {
+    "id": "sent_mail",
+    "support": "judged"
+  },
+  {
     "id": "screen_structure",
-    "support": "recorded_only"
+    "support": "judged"
   },
   {
     "id": "http_exchanges",
-    "support": "recorded_only"
+    "support": "judged"
   },
   {
     "id": "program_observation",
