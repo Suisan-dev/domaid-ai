@@ -1,0 +1,1186 @@
+{
+  "schema_version": 1,
+  "document_id": "ipa-websecurity-7",
+  "sha256": "f841ac033d091d8fca0c2822fdd5fbc1d1de8614c1cc4b69b0ec60efb718a92f",
+  "requirements": [
+    {
+      "id": "1-i-a",
+      "text": "SQL文の組み立ては全てプレースホルダで実装する。",
+      "page": "108",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。「全て」はコードを読んで確かめる。中継が記録するSQL文の形で、通った操作だけなら動かして確かめる余地がある。"
+    },
+    {
+      "id": "1-i-b",
+      "text": "SQL文の構成を文字列連結により行う場合は、アプリケーションの変数をSQL文のリテラルとして正しく構成する。",
+      "page": "108",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。1-(i)-a とどちらかを満たせばよい項目。"
+    },
+    {
+      "id": "1-ii",
+      "text": "ウェブアプリケーションに渡されるパラメータにSQL文を直接指定しな い。",
+      "page": "108",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "1-iii",
+      "text": "エラーメッセージをそのままブラウザに表示しない。",
+      "page": "108",
+      "observation": "browser_text",
+      "needed_fault": "database_stopped",
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "データベースを止めてエラーを起こし、画面にデータベースのエラーの文が出ないことを見る。"
+    },
+    {
+      "id": "1-iv",
+      "text": "データベースアカウントに適切な権限を与える。",
+      "page": "108",
+      "observation": "database_query",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "対象が使うアカウントの権限を問い合わせて見る。何が「適切」かは人が決める。"
+    },
+    {
+      "id": "2-i",
+      "text": "シェルを起動できる言語機能の利用を避ける。",
+      "page": "108",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "2-ii",
+      "text": "シェルを起動できる言語機能を利用する場合は、その引数を構成する全 ての変数に対してチェックを行い、あらかじめ許可した処理のみを実行す る。",
+      "page": "108",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "「全ての変数」はコードを読んで確かめる。"
+    },
+    {
+      "id": "3-i-a",
+      "text": "外部からのパラメータでウェブサーバ内のファイル名を直接指定する実装を避ける。",
+      "page": "108",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "3-i-b",
+      "text": "ファイルを開く際は、固定のディレクトリを指定し、かつファイル名にディレクトリ名が含まれないようにする。",
+      "page": "108",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "3-ii",
+      "text": "ウェブサーバ内のファイルへのアクセス権限の設定を正しく管理する。",
+      "page": "108",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "サーバーの設定。宣言された構成との突き合わせで確かめる。"
+    },
+    {
+      "id": "3-iii",
+      "text": "ファイル名のチェックを行う。",
+      "page": "108",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "ディレクトリを含むファイル名を送り、拒否されることを見る。通った受け口だけを確かめる。"
+    },
+    {
+      "id": "4-i",
+      "text": "セッションIDを推測が困難なものにする。",
+      "page": "108",
+      "observation": "session_id_randomness",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "多数のセッションIDを集めて偏りを見る観測が要る。domaid の観測の種類に無い。"
+    },
+    {
+      "id": "4-ii",
+      "text": "セッションIDをURLパラメータに格納しない。",
+      "page": "108",
+      "observation": "http_exchanges",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "操作中のHTTPのやり取りのURLにセッションIDが無いことを見る。やり取りの記録は判定条件に使えない。"
+    },
+    {
+      "id": "4-iii",
+      "text": "HTTPS通信で利用するCookieにはsecure属性を加える。",
+      "page": "108",
+      "observation": "browser_header",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "応答のSet-Cookieヘッダーを見る。"
+    },
+    {
+      "id": "4-iv-a",
+      "text": "ログイン成功後に、新しくセッションを開始する。",
+      "page": "108",
+      "observation": "session_id_change",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "ログインの前と後のセッションIDを比べる判定が要る。2つの観測を比べる判定条件はデータベースの行にしか無い。"
+    },
+    {
+      "id": "4-iv-b",
+      "text": "ログイン成功後に、既存のセッションIDとは別に秘密情報を発行し、ページの遷移ごとにその値を確認する。",
+      "page": "108",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "秘密情報を付けない要求が拒否されることを見る。"
+    },
+    {
+      "id": "4-v",
+      "text": "セッションIDを固定値にしない。",
+      "page": "108",
+      "observation": "session_id_change",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "2回のセッションのIDを比べる判定が要る。"
+    },
+    {
+      "id": "4-vi",
+      "text": "セッションIDをCookieにセットする場合、有効期限の設定に注意する。",
+      "page": "108",
+      "observation": "browser_header",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "Set-Cookieヘッダーの有効期限を見る。"
+    },
+    {
+      "id": "5-i",
+      "text": "ウェブページに出力する全ての要素に対して、エスケープ処理を施 す。",
+      "page": "109",
+      "observation": "browser_text",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "記号を含む試験値を入力し、画面にそのまま文字として出ることを見る。確かめられるのは通った入力と画面だけで、「全ての要素」はコードも読む。"
+    },
+    {
+      "id": "5-ii",
+      "text": "URLを出力するときは、「http://」や「https://」で始まるURLのみを 許可する。",
+      "page": "109",
+      "observation": "browser_attribute",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "別の形のURLを入力し、リンクの属性に出ないことを見る。"
+    },
+    {
+      "id": "5-iii",
+      "text": "<script>...</script> 要素の内容を動的に生成しない。",
+      "page": "109",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "5-iv",
+      "text": "スタイルシートを任意のサイトから取り込めるようにしない。",
+      "page": "109",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "5-v",
+      "text": "入力値の内容チェックを行う。",
+      "page": "109",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "決まりに合わない入力を送り、拒否されることを見る。"
+    },
+    {
+      "id": "5-vi",
+      "text": "入力されたHTMLテキストから構文解析木を作成し、スクリプトを含ま ない必要な要素のみを抽出する。",
+      "page": "109",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "5-vii",
+      "text": "入力されたHTMLテキストから、スクリプトに該当する文字列を排除する。",
+      "page": "109",
+      "observation": "browser_text",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "スクリプトを含むHTMLを入力し、画面の出力から除かれることを見る。"
+    },
+    {
+      "id": "5-viii",
+      "text": "HTTPレスポンスヘッダのContent-Typeフィールドに文字コード （charset）の指定を行う。",
+      "page": "109",
+      "observation": "browser_header",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "応答のContent-Typeヘッダーを見る。"
+    },
+    {
+      "id": "5-ix",
+      "text": "Cookie情報の漏えい対策として、発行するCookieにHttpOnly属性を加え、 TRACEメソッドを無効化する。",
+      "page": "109",
+      "observation": "browser_header",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "Set-Cookieヘッダーを見る。TRACEメソッドの拒否はHTTPの応答で見る。"
+    },
+    {
+      "id": "5-x",
+      "text": "クロスサイト・スクリプティングの潜在的な脆弱性対策として有効なブラウ ザの機能を有効にするレスポンスヘッダを返す。",
+      "page": "109",
+      "observation": "browser_header",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "応答のヘッダーを見る。"
+    },
+    {
+      "id": "6-i-a",
+      "text": "処理を実行するページを POST メソッドでアクセスするようにし、その 「hidden パラメータ」に秘密情報が挿入されるよう、前のページを自動 生成して、実行ページではその値が正しい場合のみ処理を実行する。",
+      "page": "109",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "秘密情報の無い要求・違う要求を送り、処理されないことを見る。"
+    },
+    {
+      "id": "6-i-b",
+      "text": "処理を実行する直前のページで再度パスワードの入力を求め、実行 ページでは、再度入力されたパスワードが正しい場合のみ処理を実行 する。",
+      "page": "109",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "パスワードの無い要求を送り、処理されないことを見る。"
+    },
+    {
+      "id": "6-i-c",
+      "text": "Refererが正しいリンク元かを確認し、正しい場合のみ処理を実行する。",
+      "page": "109",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "別のRefererの要求を送り、処理されないことを見る。"
+    },
+    {
+      "id": "6-ii",
+      "text": "重要な操作を行った際に、その旨を登録済みのメールアドレスに自動送 信する。",
+      "page": "109",
+      "observation": "sent_mail",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "対象が送ったメールを受け取って見る観測が要る。domaid の観測の種類に無い。"
+    },
+    {
+      "id": "7-i-a",
+      "text": "ヘッダの出力を直接行わず、ウェブアプリケーションの実行環境や言語に用意されているヘッダ出力用APIを使用する。",
+      "page": "109",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "7-i-b",
+      "text": "改行コードを適切に処理するヘッダ出力用APIを利用できない場合は、改行を許可しないよう、開発者自身で適切な処理を実装する",
+      "page": "109",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。7-(i)-a とどちらかを満たせばよい項目。"
+    },
+    {
+      "id": "7-ii",
+      "text": "外部からの入力の全てについて、改行コードを削除する。",
+      "page": "109",
+      "observation": "browser_header",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "改行を含む入力を送り、応答のヘッダーが増えないことを見る。通った入力だけを確かめる。"
+    },
+    {
+      "id": "8-i-a",
+      "text": "メールヘッダを固定値にして、外部からの入力はすべてメール本文に出力する。",
+      "page": "110",
+      "observation": "sent_mail",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "対象が送ったメールのヘッダーを見る観測が要る。"
+    },
+    {
+      "id": "8-i-b",
+      "text": "ウェブアプリケーションの実行環境や言語に用意されているメール送信用APIを使用する（8-(i) を採用できない場合）。",
+      "page": "110",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "8-ii",
+      "text": "HTMLで宛先を指定しない。",
+      "page": "110",
+      "observation": "screen_structure",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "画面の構造（隠し項目）に宛先が無いことを見る。画面の構造の記録は判定条件に使えない。"
+    },
+    {
+      "id": "8-iii",
+      "text": "外部からの入力の全てについて、改行コードを削除する。",
+      "page": "110",
+      "observation": "sent_mail",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "メールヘッダ・インジェクションの保険的対策。改行を含む入力を送り、対象が送ったメールのヘッダーが増えないことを見る観測が要る。"
+    },
+    {
+      "id": "9-i-a",
+      "text": "HTTPレスポンスヘッダに、X-Frame-Optionsヘッダフィールドを出力 し、他ドメインのサイトからのframe要素やiframe要素による読み込み を制限する。",
+      "page": "110",
+      "observation": "browser_header",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "応答のヘッダーを見る。"
+    },
+    {
+      "id": "9-i-b",
+      "text": "処理を実行する直前のページで再度パスワードの入力を求め、実行 ページでは、再度入力されたパスワードが正しい場合のみ処理を実行 する。",
+      "page": "110",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "クリックジャッキングの対策。パスワードの無い要求を送り、処理されないことを見る。"
+    },
+    {
+      "id": "9-ii",
+      "text": "重要な処理は、一連の操作をマウスのみで実行できないようにする。",
+      "page": "110",
+      "observation": "screen_structure",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "操作の手順と画面の構造から見る。画面の構造の記録は判定条件に使えない。"
+    },
+    {
+      "id": "10-i-a",
+      "text": "直接メモリにアクセスできない言語で記述する。",
+      "page": "110",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "10-i-b",
+      "text": "直接メモリにアクセスできる言語で記述する部分を最小限にする。",
+      "page": "110",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "10-ii",
+      "text": "脆弱性が修正されたバージョンのライブラリを使用する。",
+      "page": "110",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "依存の一覧と版の突き合わせで確かめる。"
+    },
+    {
+      "id": "11-i",
+      "text": "アクセス制御機能による防御措置が必要とされるウェブサイトには、 パスワード等の秘密情報の入力を必要とする認証機能を設ける。",
+      "page": "110",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "認証の無い要求を送り、拒否されることを見る。"
+    },
+    {
+      "id": "11-ii",
+      "text": "認証機能に加えて認可制御の処理を実装し、ログイン中の利用者が 他人になりすましてアクセスできないようにする。",
+      "page": "110",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "別の利用者の資源への要求を送り、拒否されることを見る。架空の利用者が2人要る。"
+    },
+    {
+      "id": "2.1-1",
+      "text": "OS やソフトウェアの脆弱性情報を継続的に入手し、脆弱性への対処を行う",
+      "page": "50",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の体制。"
+    },
+    {
+      "id": "2.1-2",
+      "text": "ウェブサーバをリモート操作する際の認証方法として、パスワード認証以外の方法を 検討する",
+      "page": "50",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の判断。"
+    },
+    {
+      "id": "2.1-3",
+      "text": "パスワード認証を利用する場合は、十分に複雑な文字列を設定する",
+      "page": "50",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の設定。"
+    },
+    {
+      "id": "2.1-4",
+      "text": "不要なサービスやアカウントを停止または削除する",
+      "page": "50",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "サーバーの構成。"
+    },
+    {
+      "id": "2.1-5",
+      "text": "公開を想定していないファイルを、ウェブ公開用のディレクトリ以下に置かない",
+      "page": "51",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "配置の構成。"
+    },
+    {
+      "id": "2.2-1",
+      "text": "ドメイン名およびその DNS サーバの登録状況を調査し、必要に応じて対処を行う",
+      "page": "51",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の体制。"
+    },
+    {
+      "id": "2.2-2",
+      "text": "DNS ソフトウェアの更新や設定を見直す",
+      "page": "51",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の体制。"
+    },
+    {
+      "id": "2.3-1",
+      "text": "重要な情報を取り扱うウェブページでは、通信経路を暗号化する",
+      "page": "53",
+      "observation": "traffic_summary",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "通信が暗号化されているかを判定に使う観測が要る。中継の集計は判定条件に使えない（domaid #311）。"
+    },
+    {
+      "id": "2.3-2",
+      "text": "利用者へ通知する重要情報は、メールで送らず、暗号化された https：//のページに 表示する",
+      "page": "54",
+      "observation": "sent_mail",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "対象が送ったメールに重要情報が無いことを見る観測が要る。"
+    },
+    {
+      "id": "2.3-3",
+      "text": "ウェブサイト運営者がメールで受け取る重要情報を暗号化する",
+      "page": "54",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の方法。"
+    },
+    {
+      "id": "2.4-1",
+      "text": "EV SSL 証明書を取得し、サイトの運営者が誰であるかを証明する",
+      "page": "55",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手続き。"
+    },
+    {
+      "id": "2.4-2",
+      "text": "フレームを利用する場合、子フレームの URL を外部パラメータから生成しないように 実装する",
+      "page": "55",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "実装の方法の決まり。"
+    },
+    {
+      "id": "2.4-3",
+      "text": "利用者がログイン後に移動するページをリダイレクト機能で動的に実装しているウェ ブサイトについて、リダイレクト先の URL として使用されるパラメータの値には、自サ イトのドメインのみを許可するようにする",
+      "page": "56",
+      "observation": "browser_header",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "外部のドメインを指す値を送り、応答のLocationヘッダーに出ないことを見る。"
+    },
+    {
+      "id": "2.5-1",
+      "text": "初期パスワードは、推測が困難な文字列で発行する",
+      "page": "57",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "code",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [],
+      "note": "発行の方法はコードを読んで確かめる。"
+    },
+    {
+      "id": "2.5-2",
+      "text": "パスワードの変更には、現行パスワードの入力を求める",
+      "page": "57",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "現行パスワードの無い変更の要求を送り、拒否されることを見る。"
+    },
+    {
+      "id": "2.5-3",
+      "text": "入力後の応答メッセージが認証情報の推測のヒントとならない工夫をする",
+      "page": "57",
+      "observation": "browser_text",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "利用者IDの誤りとパスワードの誤りで、画面の文が同じことを見る。"
+    },
+    {
+      "id": "2.5-4",
+      "text": "入力フィールドでは、パスワードは伏せ字で表示されるようにする",
+      "page": "58",
+      "observation": "browser_attribute",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "入力欄の属性を見る。"
+    },
+    {
+      "id": "2.5-5",
+      "text": "パスワードをサーバ内で保管する際は、平文ではなくソルト付きハッシュ値の形で保管 する",
+      "page": "58",
+      "observation": "database_query",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "架空のパスワードがデータベースにそのまま残っていないことを見る。ソルト付きハッシュかどうかはコードを読む。"
+    }
+  ]
+}

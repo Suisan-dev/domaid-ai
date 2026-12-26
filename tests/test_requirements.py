@@ -173,3 +173,13 @@ def test_unknown_or_repeated_axis_values_are_rejected(corpus, field, value):
     data["requirements"][0][field] = value
     write(corpus, data)
     assert get(corpus).status_code == 500
+
+
+def test_committed_lists_have_a_valid_shape() -> None:
+    """リポジトリに置いた実在の文書の一覧が、形の検査を通ること（文書の本文との突き合わせは、取り込んだ環境でだけできる）。"""
+    corpus = Path(__file__).resolve().parents[1] / "corpus"
+    files = sorted((corpus / "requirements").glob("*.json"))
+    assert files
+    for file in files:
+        data = requirements.load(corpus, file.stem)
+        assert data is not None and data.requirements
