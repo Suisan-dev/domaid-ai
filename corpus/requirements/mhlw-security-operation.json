@@ -1,0 +1,2049 @@
+{
+  "schema_version": 1,
+  "document_id": "mhlw-security-operation",
+  "sha256": "45542199fecd9ba54a501857bb8939d7e9e4068c5541f01076b5190b7adc4b8d",
+  "requirements": [
+    {
+      "id": "1-1",
+      "text": "法令上求められる医療情報システムの要件等について、企画管理者の指示のもと、各システムの措置や、 必要な手順、資料の作成を行うこと。",
+      "page": "8",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "2-1",
+      "text": "採用するシステム、サービス、情報機器等の機能仕様及び利用方法に関する資料を整備し、常に最新の状 態を維持すること。",
+      "page": "9",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "2-2",
+      "text": "医療情報システムに関する全体構成図（ネットワーク構成図・システム構成図等）、及びシステム責任者・ 関係者一覧（設置事業者、保守事業者等含む）を作成し、常に最新の状態を維持すること。",
+      "page": "9",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "2-3",
+      "text": "医療情報システムの維持及び運用に必要な手順を整備し、常に最新の状態を維持すること。",
+      "page": "9",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "2-4",
+      "text": "医療情報システムを適切に利用できるよう、マニュアル等の整備を行うこと。",
+      "page": "9",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "2-5",
+      "text": "非常時や情報セキュリティインシデントが生じた場合の手順等を作成し、企画管理者の承認を得ること。",
+      "page": "9",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "3-1",
+      "text": "医療情報システムに関する委託において、役割分担を検討するため、事業者から必要な情報等の収集を行 うとともに、提供された情報が正確であることを事業者に確認すること。",
+      "page": "10",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "3-2",
+      "text": "事業者と技術的な対応に関する責任分界を調整する際には、医療機関でのリスク評価に基づく要求仕様へ の適合性を十分に確認し、必要な調整を行うこと。",
+      "page": "10",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "3-3",
+      "text": "技術的な対応に関する役割分担を、委託先事業者との間で調整し、企画管理者に対してその結果を報告 すること。",
+      "page": "10",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "3-4",
+      "text": "サイバー攻撃等が生じた場合の技術的な対応や対外的な説明に関する役割について、事業者と調整し、そ の結果を企画管理者に報告すること。",
+      "page": "10",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "3-5",
+      "text": "第三者提供を行う際には、企画管理者と協議の上、医療機関等のリスク評価を踏まえて技術的な対応に 関する責任分界を検討し、企画管理者に報告すること。",
+      "page": "10",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "4-1",
+      "text": "企画管理者の指示に基づき、医療機関等で取り扱う情報を適切に管理するための手順等を作成し、運用 すること。その際、情報種別による重要度を踏まえるほか、患者ごとに識別できるような措置を講じること。",
+      "page": "14",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "4-3",
+      "text": "事業者から技術的対策等の情報を収集すること。例えば、総務省・経済産業省の定めた２省ガイドライン における「サービス仕様適合開示書」を利用することが考えられる。",
+      "page": "14",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "5-1",
+      "text": "システム更新の際の迅速な移行を可能とするため、診療録等のデータについて、原則として標準形式（標 準形式が存在しない項目は変換が容易なデータ形式）で出力及び入力が可能なシステムを選定すること。",
+      "page": "15",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "5-2",
+      "text": "マスタデータベースの変更の際に、過去の診療録等の情報に対する内容の変更が起こらない機能を備えた システムを選定すること。",
+      "page": "15",
+      "observation": "database_rows",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "integrity"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "マスタを変えた後に、過去の記録の行が変わっていないことを見る。"
+    },
+    {
+      "id": "5-3",
+      "text": "データ形式及び転送プロトコルのバージョン管理と継続性の確保を行うこと。保存義務のある期間中に、デ ータ形式や転送プロトコルがバージョンアップ又は変更されることが考えられるが、その際にも以前のデータ形式 や転送プロトコルに対応可能な事業者を選定すること。",
+      "page": "15",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "5-4",
+      "text": "電子媒体に保存された全ての情報とそれらの見読化手段を対応付けて管理すること。また、見読化手段で ある情報機器、ソフトウェア、関連情報等は常に整備された状態に保つこと。",
+      "page": "15",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "6-1",
+      "text": "システム運用担当者は、医療情報システムの安全管理に関する技術的な対応を検討する際に、下記の 体系に従った内容を参考として検討すること。 クライアント側セ キ ュ リ テ ィ サーバ側 インフラ − クライアント側 ・情報の持出し・管理・破棄等に関する安全管理措置 ・利用機器・サービスに対する安全管理措置 − サーバ側 ・ソフトウェア・サービスに対する要求事項 ・事業者による保守対応等に対する安全管理措置 ・事業者選定と管理 ・システム運用管理（通常時・非常時等） − インフラ ・物理的安全管理措置（サーバルーム等、バックアップ） ・ネットワークに関する安全管理措置 ・インフラ運用管理（通常時・非常時等） − セキュリティ ・認証・認可に関する安全管理措置 ・電子署名、タイムスタンプ ・証跡のレビュー、システム監査 ・外部からの攻撃に対する安全管理措置",
+      "page": "17",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-1",
+      "text": "医療情報及び情報機器の持出しについて、運用管理規程に基づき、手順の策定と管理を行い、その状況 を定期的に企画管理者に報告すること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-2",
+      "text": "保守業務を行う事業者に対して、原則として個人情報を含むデータの持出しを禁止すること。やむを得ず持 ち出しを認める場合には、企画管理者の承認を得て許諾すること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-3",
+      "text": "医療情報及び情報機器等の持出しに際しての盗難、置き忘れ等に対応する措置として、医療情報や情報 機器等に対する暗号化やアクセスパスワードの設定等、容易に内容を読み取られないようにすること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-4",
+      "text": "持ち出した利用者が情報機器を、医療機関等が管理しない外部のネットワークや他の外部媒体に接続する 場合は、マルウェア対策ソフトやパーソナルファイアウォールの導入等により、情報端末が情報漏えい、改ざん等 の対象にならないような対策を実施すること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-5",
+      "text": "持ち出した情報機器等について、公衆無線 LAN の利用がなされた場合には、利用後に端末の安全性が確 認できる手順を策定すること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-6",
+      "text": "持ち出した情報機器には、必要最小限のアプリケーションのみをインストールし、原則として情報機器に対する 変更権限がないような設定を行うこと。業務に使用しないアプリケーションや機能については削除又は停止する こと。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-7",
+      "text": "医療情報が格納された可搬媒体及び情報機器の所在を台帳等により管理する手順を作成し、これに基づ き持出し等の対応を行うこと。併せて定期的に棚卸を行う手順も作成すること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-8",
+      "text": "セキュリティ対策を十分に行うことが難しいウェアラブル端末や在宅設置の IoT 機器を患者等に貸し出す際 は、事前に、情報セキュリティ上のリスクと、患者等が留意すべきことについて患者等へ説明し、同意を得ること。 また、機器に異常や不都合が発生した場合の問い合わせ先や連絡方法について、患者等に情報提供するこ と。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-9",
+      "text": "破棄に関する規程を踏まえて、把握した情報種別ごとに具体的な破棄の手順を定めること。手順には破棄 を行う条件、破棄を行うことができる職員、具体的な破棄方法を含めること。また情報の破棄については、企画 管理者に報告すること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-10",
+      "text": "情報処理機器自体を破棄する場合、必ず専門的な知識を有するものが行うこと。また、破棄終了後に、残 存し、読み出し可能な医療情報がないことを確認すること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-11",
+      "text": "外部保存を受託する事業者に破棄を委託した場合は、確実に医療情報が破棄されたことを、証憑または事 業者の説明により確認すること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "7-12",
+      "text": "リモートログインは、保守作業等の必要な場合に限定し、適切に管理されたものに限り実施できるよう制御す ること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "リモートログインの設定。宣言された構成との突き合わせで確かめる。"
+    },
+    {
+      "id": "7-13",
+      "text": "利用者による外部からのアクセスを許可する場合は、盗聴、なりすまし防止及びアクセス管理を実現した VPN 技術により安全性を確",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "外部からのアクセスの経路の構成。（断片の切れ目で、文の後ろが入っていない）"
+    },
+    {
+      "id": "7-14",
+      "text": "患者等に医療情報を閲覧させる場合、医療情報を開示しているコンピュータシステムを通じて、医療機関等 の内部のシステムに不正な侵入等が起こらないように、例えば、システムやアプリケーションを切り分け、ファイアウ ォール、アクセス監視、通信の TLS 暗号化、PKI（Public Key Infrastructure ：公開鍵暗号基盤）認 証等の対策を実施すること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "患者向けのシステムと内部のシステムの切り分けの構成。"
+    },
+    {
+      "id": "7-15",
+      "text": "医療情報を格納する情報機器等の盗難や紛失（ネットワークサービスの利用等による漏えいの可能性の発 生含む）が生じた場合の対応手順を作成するとともに、可能な範囲で紛失や盗難に対応した措置を事前に 講じること。",
+      "page": "19",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "8-1",
+      "text": "システム構築時、適切に管理されていない記録媒体の使用時、外部からの情報受領時には、コンピュータウイ ルス等のマルウェアが混入していないか確認すること。適切に管理されていないと考えられる記録媒体を利用する 際には、十分な安全確認を実施し、細心の注意を払って利用すること。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "8-2",
+      "text": "常時マルウェアの混入を防ぐ適切な措置を実施し、その対策の有効性・安全性の確認・維持を行うこと。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "8-3",
+      "text": "医療情報システムに接続するネットワークのトラフィックにおける脅威の拡散等を防止するために、マルウェア対 策ソフトのパターンファイルや OS のセキュリティ・パッチ等、リスクに対してセキュリティ対策を適切に適用すること。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "パターンファイルとパッチの適用の状況。構成と版の突き合わせで確かめる。"
+    },
+    {
+      "id": "8-4",
+      "text": "メールやファイル交換にあたっては、実行プログラム（マクロ等含む）が含まれるファイル等の送受信の禁止、実 行の停止又は無害化処理等を行うこと。なお、保守等でやむを得ずファイル送信等を行う場合、送信側で無 害化処理が行われていることを確認すること。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "メールとファイル交換の経路の設定。"
+    },
+    {
+      "id": "8-5",
+      "text": "情報機器に対するパスワードの設定に関しては、製品等の出荷時におけるパスワードから変更し、「１４．認 証・認可に関する安全管理措置」に示すパスワードの要件を満たすこと。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "8-6-1",
+      "text": "IoT 機器により医療情報を取り扱う場合は、製造販売業者から提供を受けた当該医療機器のサイバーセ キュリティに関する情報を基にリスク分析を行い、その取扱いに係る運用管理規程を定めること。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "8-6-2",
+      "text": "IoT 機器のファームウェア等の脆弱性リスクに対応するため、システムやサービスの特徴を踏まえてセキュリテ ィ上重要なアップデートを必要なタイミングで適切に実施する方法を検討し、運用すること。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "8-6-3",
+      "text": "不正な接続を防ぐため、使用を終了、又は停止した IoT 機器をネットワークに接続したまま放置しないこ と。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "ネットワークに接続している機器の構成。"
+    },
+    {
+      "id": "8-7",
+      "text": "企画管理者と協働して、医療情報システムで用いる情報機器等やソフトウェアの棚卸を行うための手順を策 定し、定期的に実施すること。棚卸の際には、情報機器等の滅失状況なども併せて確認すること。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "8-8",
+      "text": "BYOD の運用に関する規程に基づいて、具体的な手順と設定を行い、企画管理者に報告すること。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "8-9",
+      "text": "BYOD 端末であっても、医療機関等が管理する情報機器等と同等の対策が講じられるよう、手順を作成す ること。",
+      "page": "23",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "9-1",
+      "text": "システムがどのような情報機器、ソフトウェアで構成され、どのような場面、用途で利用されるのかを明らかにす るとともに、システムの機能仕様を明確に定義すること。",
+      "page": "27",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "9-2",
+      "text": "情報機器、ソフトウェアの改訂履歴、その導入の際に実際に行われた作業の妥当性を検証するためのプロセ スを規定すること。",
+      "page": "27",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "9-3",
+      "text": "医療情報システムで利用するシステム、サービス、情報機器等の品質を定期的に管理するための手順を作 成すること。また、これに従い必要な措置を講じ、企画管理者に報告すること。",
+      "page": "27",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "9-4",
+      "text": "医療情報システムの目的に応じて情報を速やかに検索表示、又は書面に表示できるよう措置を講じること。",
+      "page": "27",
+      "observation": "browser_text",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "記録した架空の情報を検索し、画面に表示されることを見る。"
+    },
+    {
+      "id": "10-1",
+      "text": "動作確認等の保守作業で事業者が個人情報を含むデータを使用するときは、保守終了後に確実にデータ を消去することを求め、その結果の報告を求めること。",
+      "page": "28",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "10-2",
+      "text": "診療録等の外部保存を受託する事業者に対しては、個人情報の保護を厳格に監督する必要がある。受託 する事業者であっても、保存を受託した個人情報に、正当な理由なくアクセスできない仕組みを設けること。 （ただし、事業者が個人情報を保存するのみで、取り扱わない契約となっている場合、医療機関等には個人 情報保護法第 27 条第 5 項第 1 号に基づく監督義務は生じない。この時、適切に事業者に対してアクセス 制御がされている必要がある。）",
+      "page": "28",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "受託する事業者のアクセスを制限する仕組みの構成。"
+    },
+    {
+      "id": "10-3",
+      "text": "保守作業のためにサーバに事業者の作業員（保守要員）がアクセスする際には、保守要員の専用アカウン トを使用させ、個人情報へのアクセスの有無並びにアクセスした対象個人情報及び作業内容を記録すること。 なお、これは利用者を模して操作確認を行う際の識別・認証についても同様である。",
+      "page": "28",
+      "observation": "database_rows",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "保守要員のアカウントで操作し、誰が何にアクセスしたかの記録が残ることを見る。"
+    },
+    {
+      "id": "10-4",
+      "text": "リモートメンテナンスを行う場合には、外部からの攻撃等のリスクを低減するために、外部接続等への対策等、 必要な措置を講じること。",
+      "page": "28",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "リモートメンテナンスの外部接続の構成。"
+    },
+    {
+      "id": "10-5",
+      "text": "リモートメンテナンス（保守）によるシステムの改造・保守作業が行われる場合には、必ずアクセスログを収集 すること。作業終了時には、保守に関する作業計画書と照合することなどにより確認を実施し、終了後速やか に企画管理者に報告し、確認を求めること。",
+      "page": "28",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "10-6",
+      "text": "リモートメンテナンスにおいて、事業者がやむを得ずファイルを医療機関等へ送信する場合、送信側で無害化 処理が行われていることを確認すること。",
+      "page": "28",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "10-7",
+      "text": "事業者がやむを得ず診療録等を参照する必要がある場合も、医療機関等に許可を受けたうえでアクセスし、 医療機関等で求められる水準と同等の秘密保持を行うこと。",
+      "page": "28",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "11-1-1",
+      "text": "「非常時のユーザアカウントや非常時用機能」の手順を整備すること。",
+      "page": "30",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "availability"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "11-1-2",
+      "text": "非常時機能が通常時に不適切に利用されることのないように管理するとともに、もし使用された場合には 検知できるよう、適切に管理及び監査すること。",
+      "page": "30",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "11-1-3",
+      "text": "非常時用ユーザアカウントが使用された場合、正常復帰後は継続使用ができないように変更すること。",
+      "page": "30",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "availability"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "11-1-4",
+      "text": "医療情報システムにマルウェアが混入した場合に備えて、関係先への連絡手段や紙での運用等の代替 手段を準備すること。",
+      "page": "30",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "availability"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "11-1-5",
+      "text": "サイバー攻撃による被害拡大の防止の観点から、論理的／物理的に構成分離されたネットワークを整備 すること。",
+      "page": "30",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "ネットワークの分離の構成。"
+    },
+    {
+      "id": "11-1-6",
+      "text": "重要なファイルは数世代バックアップを複数の方式で確保し、その一部はマルウェアの混入による影響が波 及しない手段で管理するとともに、バックアップからの重要なファイルの復元手順を整備すること。",
+      "page": "30",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "availability"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "11-2",
+      "text": "医療情報システムの稼働状況などを把握するため、パフォーマンス管理、死活監視などを行うこと。",
+      "page": "30",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "availability"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "監視の構成。"
+    },
+    {
+      "id": "12-1",
+      "text": "医療情報及び医療情報システムを保管する場所を選定する際には、リスク評価を踏まえ、企画管理者と協 働して検討、決定すること。検討に際しては、医療情報を格納する情報機器や記録媒体を物理的に保管す るための施設が、災害（地震、水害、落雷、火災等並びにそれに伴う停電等）に耐えうる機能･構造を備 え、災害による障害（結露等）について対策が講じられている建築物に設置することなどを考慮すること。",
+      "page": "32",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "12-2",
+      "text": "医療情報を保護する施設について、医療情報を格納する情報機器や記録媒体の設置場所等のセキュリテ ィ境界への入退管理が、個人認証システム等による制御に基づいて行われていることを確認すること。また建 物、部屋への不正な侵入を防ぐため、防犯カメラ、自動侵入監視装置等が設置されていることを確認するこ と。",
+      "page": "32",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "12-3",
+      "text": "サーバルーム等の十分なセキュリティ確保が求められる領域においては、持ち込まれる物品の確認・制限を実 施すること。個人情報の保管等、重要な用途に利用される情報機器には盗難防止策を講じること。",
+      "page": "32",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "12-4",
+      "text": "医療情報及び医療情報システムのバックアップは、企画管理者が定める運用管理規程等に基づく措置を実 施し、非常時に利用できるよう、適切に管理すること。",
+      "page": "32",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "availability"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "12-5",
+      "text": "記録媒体、ネットワーク回線、設備の劣化による情報の読み取りが不能となる等のリスクを防止するため、記 録媒体が劣化する前に、新たな記録媒体への複写を実施する等、適切な保管措置を講じること。",
+      "page": "32",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "availability"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "12-6",
+      "text": "利用者が医療情報を入力・参照する端末から長時間離席する際など、正当な利用者以外の者による入 力・参照が生じないよう対策を実施すること。",
+      "page": "32",
+      "observation": "browser_text",
+      "needed_fault": "idle_time_elapsed",
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "一定時間操作しなかった後に、再び認証を求められることを見る。時間を進める手段が要る。"
+    },
+    {
+      "id": "13-1",
+      "text": "ネットワーク利用に関連する具体的な責任分界、責任の所在の範囲を明らかにし、企画管理者に対して報 告すること。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "13-2",
+      "text": "セッション乗っ取り、IP アドレス詐称等のなりすましを防止するため、原則として医療機関等が経路等を管理 する、セキュアなネットワークを利用すること。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "ネットワークの構成。"
+    },
+    {
+      "id": "13-3",
+      "text": "オープンなネットワークからオープンではないネットワークへの接続までの間にチャネル・セキュリティの確保を期待 してネットワークを構成する場合には、選択するサービスのチャネル・セキュリティの確保の範囲を電気通信事業 者に確認すること。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "13-4",
+      "text": "オープンではないネットワークを利用する場合には、必要に応じてデータ送信元と送信先での、ルータ等の拠点 の出入り口・使用機器・使用機器上の機能単位・利用者等の選択するネットワークに応じて、必要な単位で、 互いに確認し、通信方式や、認証手段を採用すること。採用する認証手段は、PKI による認証、Kerberos のような鍵配布、事前配布された共通鍵の利用、ワンタイムパスワード等、容易に解読されない方法が望まし い。また、暗号を用いる場合は、電子政府推奨暗号の暗号方式を採用すること。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "ネットワークの構成と認証手段。"
+    },
+    {
+      "id": "13-5",
+      "text": "ルータ等のネットワーク機器について、安全性が確認できる機器を利用し、不正な機器の接続や不正なソフト ウェア等の混入が生じないよう、セキュリティ対策を実施すること。特に VPN 接続による場合は、施設内のルー タを経由して異なる施設間を結ぶ通信経路の間で送受信ができないように経路を設定すること。また、機器の 管理インターフェイスやログインページ、管理ポートに対して接続を許可されていない機器が、外部からアクセスで きないよう設定すること。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "ネットワーク機器の構成と経路の設定。"
+    },
+    {
+      "id": "13-6",
+      "text": "オープンなネットワークにおいて、IPsec による VPN 等を利用せずプロトコルを限定した TLS 接続をする場合 （HTTPS、FTPS 等）、TLS のプロトコルバージョンを TLS1.3 以上に限定した上で、クライアント証明書を 利用した TLS クライアント認証（mutual-TLS）、または、これと同等以上の安全性を有する、端末の識別・ 認証による接続端末制限の措置をすること。ただしシステム・サービス等の対応が困難な場合には TLS1.2 の 設定によることも可能とする。TLS の設定はサーバ/クライアントともに「TLS 暗号設定ガイドライン8」に規定され る最も安全性水準の高い「高セキュリティ型」に準じた適切な設定を行うこと。",
+      "page": "34",
+      "observation": "traffic_summary",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "対象の通信が TLS1.3 以上で、クライアント証明書を使うことを見る。通信の版と証明書を判定に使う観測が要る（domaid #311）。"
+    },
+    {
+      "id": "13-7",
+      "text": "医療機関等が管理する医療情報システムと接続する際に用いる通信経路の暗号化を図る場合には、原則 として専用線、IP-VPN、又は IPsec＋IKEv2(PSK認証を除く)によること。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "通信経路の暗号化の方式。"
+    },
+    {
+      "id": "13-8",
+      "text": "利用するネットワークの安全性を勘案して、送信元と相手先の当事者間で当該情報そのものに対する暗号 化等のセキュリティ対策を実施すること。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "当事者間の暗号化の方式。"
+    },
+    {
+      "id": "13-9",
+      "text": "医療機関等で用いる通信において、ネットワーク上で「改ざん」されていないことを保証すること。なお、可逆的 な情報の圧縮・解凍、セキュリティ確保のためのタグ付け、暗号化・復号等は改ざんにはあたらない。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "integrity"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "改ざんの検知の方式。"
+    },
+    {
+      "id": "13-10",
+      "text": "ネットワーク経路でのメッセージ挿入、マルウェアの混入等の改ざん及び中間者攻撃等を防止する対策を実 施すること。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "経路上の対策の構成。"
+    },
+    {
+      "id": "13-11",
+      "text": "医療情報システムを、内部ネットワークを通じて外部ネットワークに接続する際には、なりすまし、盗聴、改ざ\n8 IPA より公表。なお、随時改定されるため、最新のものを参照すること。",
+      "page": "34",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "外部接続の構成と監視。"
+    },
+    {
+      "id": "13-12",
+      "text": "医療機関等がネットワークを通じて通信を行う際には、正当な通信の相手であることを確認するための相互 認証を行うこと。また診療録等のオンライン外部保存を受託する事業者と委託する医療機関等との間でも同 様に相互認証機能を設けること。",
+      "page": "35",
+      "observation": "traffic_summary",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "通信の相手を相互に認証していることを見る。通信の認証の方式を判定に使う観測が要る（domaid #311）。"
+    },
+    {
+      "id": "13-13-1",
+      "text": "適切な利用者のみに無線 LAN の利用を制限すること。例えば、ANY 接続拒否等の対策を実施するこ とが考えられる。",
+      "page": "35",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "無線LANの設定。"
+    },
+    {
+      "id": "13-13-2",
+      "text": "不正アクセス対策を実施すること。例えば電子証明書、IP アドレス、MAC アドレス等によるアクセス制限 を実施すること。ただし、例えば MAC アドレスによるアクセス制限の場合、モバイル端末においてプライバシー 保護の観点から MAC アドレスランダム化が標準搭載されていることや、詐称可能であることから、MAC アド レスによるアクセス制限の効果が限定的であることに留意する必要がある。",
+      "page": "35",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "無線LANの設定。"
+    },
+    {
+      "id": "13-13-3",
+      "text": "不正な情報の取得を防止するため、WPA2-EAP、WPA3 等により通信を暗号化すること。",
+      "page": "35",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "無線LANの暗号化の設定。"
+    },
+    {
+      "id": "13-13-4",
+      "text": "利用する無線 LAN の電波特性を勘案して、通信を阻害しないものを利用すること。",
+      "page": "35",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-1",
+      "text": "医療情報システムへアクセスする際には、利用者の識別・認証を行うこと。また、利用者認証方法に関する 手順等は、規則、マニュアル等で文書化すること。",
+      "page": "41",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "認証していない要求が拒否されることを見る。手順の文書化は人に聞く。"
+    },
+    {
+      "id": "14-2",
+      "text": "利用者の識別・認証にユーザ ID とパスワードの組み合わせを用いる場合、それらの情報を、本人しか知り得 ない状態に保つよう対策を実施すること。",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-3",
+      "text": "利用者の識別・認証にセキュリティ・デバイス（例：IC カード）等を用いる場合、セキュリティ・デバイス等の破 損等を想定し、緊急時の代替手段によるバイパス等、一時的なアクセスルールを用意すること。",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-4",
+      "text": "規程に基づいてアクセス権限を付与する場合、利用者が所属する部署等からの申請などを踏まえて権限を 付与し、その結果について申請部署の管理者からの確認を得る等の手順を作成すること。",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-5",
+      "text": "令和９年度（令和 9 年 4 月 1 日時点）時点で稼働していることが想定される医療情報システムを、今 後、新規導入又は機器の入替等を伴うシステム更改をするに際しては、二要素認証を採用、又はこれに相 当する対応を行うこと。なお技術的な理由等により令和９年度までの対応が困難な場合には、令和９年 度以降、直近の次期の医療情報システムの更新までを期限とする。  クライアント端末とサーバのいずれも二要素認証の実装を要する。  クライアント端末では電子カルテ等のアプリケーションのログイン時に二要素認証を実装すること。  サーバについては OS での二要素認証を実装すること。",
+      "page": "41",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "パスワードだけの認証では、認証後の画面に進めないことを見る。"
+    },
+    {
+      "id": "14-6-1",
+      "text": "類推されやすいパスワードを使用させないよう、設定可能なパスワードに制限を設けること。",
+      "page": "41",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "類推されやすい架空のパスワードの設定が拒否されることを見る。"
+    },
+    {
+      "id": "14-6-2",
+      "text": "異なる医療情報システムにおいて用いるパスワードの使い回しは行わないこと。",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-6-3",
+      "text": "医療情報システム内のパスワードファイルは、パスワードのハッシュ値を保存するなどして平文パスワードを 復元できない状態にした上で、適切な手法で管理・運用すること。",
+      "page": "41",
+      "observation": "database_query",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "架空のパスワードがデータベースにそのまま残っていないことを見る。復元できない形かはコードを読む。"
+    },
+    {
+      "id": "14-6-4",
+      "text": "利用者のパスワードの失念や、パスワード漏えいのおそれなどにより、医療情報システムのシステム運用担 当者がパスワードを変更する場合には、利用者の本人確認を行うとともに、どのような手法で本人確認を行 ったのかを台帳に記載（本人確認を行った書類等のコピーを添付）すること。また、変更したパスワードは、 利用者本人以外が知り得ない方法で通知すること。なお、パスワード漏えいのおそれがある場合には、速や かにパスワードの変更を含む適切な処置を講じること。",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-6-5",
+      "text": "システム運用担当者であっても、利用者のパスワードを推定できないようにすること（設定ファイルにパスワ ードが平文で記載される等があってはならない）。",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "設定ファイルにパスワードが平文で書かれていないこと。"
+    },
+    {
+      "id": "14-6-6",
+      "text": "以降一定時間ログイン試行が不能となる仕組みを講じること。",
+      "page": "41",
+      "observation": "browser_text",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "決まった回数だけ認証に失敗した後、正しいパスワードでもログインできないことを見る。（断片の切れ目で、文の前半「一定回数、認証に失敗した場合には、」が入っていない）"
+    },
+    {
+      "id": "14-8",
+      "text": "医療情報システムにおいて用いる ID について、台帳管理等を行うほか、定期的に棚卸しを行い、不要なも のは適宜削除すること。また、これを実施するうえでの手順を作成すること。",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-9-1",
+      "text": "電子カルテシステム等で PC 等の汎用入力端末により記録が作成される場合",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-9-1a",
+      "text": "診療録等の作成・保存を行おうとする場合、確定された情報を登録できる。その際、登録する情報 に、入力者及び確定者の氏名等の識別情報、信頼できる時刻源を用いた作成日時を含む。",
+      "page": "41",
+      "observation": "database_rows",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "integrity"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "登録した記録に、入力者・確定者の識別情報と作成日時が含まれることを見る。"
+    },
+    {
+      "id": "14-9-1b",
+      "text": "「記録の確定」を行うに当たり、内容を十分に確認できる。",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-9-1c",
+      "text": "「記録の確定」を、確定を実施できる権限を持った利用者に限定する。",
+      "page": "41",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "確定の権限の無い利用者の確定の操作が拒否されることを見る。架空の利用者が2人要る。"
+    },
+    {
+      "id": "14-9-1d",
+      "text": "確定された記録に対する故意の虚偽入力、書換え、消去及び混同を防止するための対策と、原",
+      "page": "41",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。（断片の切れ目で、文の後ろが入っていない）"
+    },
+    {
+      "id": "14-9-1e",
+      "text": "一定時間経過後に記録が自動確定するような運用の場合は、入力者及び確定者を特定する明 確なルールを運用管理規程に定めること。",
+      "page": "42",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-9-1f",
+      "text": "確定者が何らかの理由で確定操作ができない場合における記録の確定の責任の所在を明確にす ること。例えば、医療情報システム安全管理責任者が記録の確定を実施する等のルールを運用管理 規程に定めること。",
+      "page": "42",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-9-2",
+      "text": "臨床検査システム、医用画像ファイリングシステム等の装置又はシステムにより記録が作成される場合",
+      "page": "42",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-9-2a",
+      "text": "運用管理規程等に当該装置により作成された記録の確定ルールを定義すること。その際、当該装 置の管理責任者や操作者の氏名等の識別情報（又は装置の識別情報）、信頼できる時刻源を用 いた作成日時を記録に含めること。",
+      "page": "42",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-9-2b",
+      "text": "確定された記録に対する故意の虚偽入力、書換え、消去及び混同を防止するための対策を実施 するとともに、原状回復のための手順を検討しておくこと。",
+      "page": "42",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "14-9-3",
+      "text": "一旦確定した診療録等を更新する場合、更新履歴を保存し、必要に応じて更新前と更新後の内容を 照らし合わせることができる。",
+      "page": "42",
+      "observation": "database_relation",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "integrity"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "確定した記録を更新し、更新前の内容が履歴に残ることを見る。"
+    },
+    {
+      "id": "14-9-4",
+      "text": "同じ診療録等に対して複数回更新が行われた場合でも、更新の順序性が識別できる。",
+      "page": "42",
+      "observation": "database_rows",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "integrity"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "同じ記録を2回更新し、更新の順番が記録から分かることを見る。"
+    },
+    {
+      "id": "14-9-5",
+      "text": "代行入力が行われた場合には、誰の代行がいつ誰によって行われたかの管理情報を、代行入力の都度 記録すること。",
+      "page": "42",
+      "observation": "database_rows",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "integrity"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "代行入力をし、誰の代行をいつ誰がしたかの記録が残ることを見る。"
+    },
+    {
+      "id": "14-9-6",
+      "text": "代行入力により記録された診療録等は、できるだけ速やかに確定者による「確定操作（承認）」が行わ れるようにすること。この際、内容の確認を行わずに確定操作を行ってはならない。",
+      "page": "42",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "15-1",
+      "text": "法令で定められた記名・押印のための電子署名について、企画管理編「１４．法令で定められた記名・ 押印のための電子署名」に示す要件を満たすサービスを選択し、医療情報システムにおいて、利用できるよう に措置を講じること。",
+      "page": "46",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "16-1",
+      "text": "紙媒体等で作成した医療情報を電子化する際には保存義務を満たす情報として必要な情報量を確保す るため、光学解像度、センサ等の一定の規格・基準を満たすスキャナを用いること。また、スキャン等を行う前 に対象書類に他の書類が重なって貼り付いている等、電子化可能な範囲外に情報が存在しないか確認する こと。",
+      "page": "47",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "16-2",
+      "text": "スキャナ等で電子化を行うが、紙等の媒体もそのまま保管を行う場合、必要時に閲覧できるよう、紙媒体等 の検索性にも留意して保管すること。",
+      "page": "47",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "17-1",
+      "text": "利用者のアクセスについて、アクセスログ等を記録するとともに、定期的にログを確認すること。アクセスログは、 少なくとも利用者のログイン時刻、アクセス時間及びログイン中に操作した医療情報が特定できるように記録す ること。医療情報システムにアクセスログの記録機能があることが前提であるが、ない場合は、業務日誌等により 操作者、操作内容等を記録すること。",
+      "page": "48",
+      "observation": "database_rows",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "操作の後に、ログインの時刻と操作した情報が分かるアクセスログが残ることを見る。定期的な確認は人に聞く。"
+    },
+    {
+      "id": "17-2",
+      "text": "ログへのアクセス制限を行い、ログの不当な削除／改ざん／追加等を防止する対策を実施すること。",
+      "page": "48",
+      "observation": "server_http",
+      "needed_fault": null,
+      "confirm_by": null,
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "development"
+      ],
+      "test_levels": [
+        "system"
+      ],
+      "note": "権限の無い利用者がログを読む・消す要求が拒否されることを見る。"
+    },
+    {
+      "id": "17-3",
+      "text": "ログの記録に用いる時刻には、信頼できる情報を利用すること。利用する時刻情報は、医療機関等の内 部で同期させるとともに、標準時刻と定期的に一致させる等の手段で診療事実の記録として問題のない範 囲の精度を保つ必要がある。",
+      "page": "48",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "declaration",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "時刻の同期の設定。"
+    },
+    {
+      "id": "17-4",
+      "text": "監査等を行うに際し、技術的な対応に関する監査実施計画の作成や証跡の整理等を行い、企画管理者 に報告すること。",
+      "page": "48",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    },
+    {
+      "id": "18-1",
+      "text": "医療情報システムに対するマルウェアの混入やサイバー攻撃などによるインシデントに対して、以下の対応を行 うこと。 －攻撃を受けたサーバ等の遮断や他の医療機関等への影響の波及の防止のための外部ネットワークの一時 切断 －他の情報機器への混入拡大の防止や情報漏えいの抑止のための当該混入機器の隔離 －他の情報機器への波及の調査等、被害の確認のための業務システムの停止 －バックアップからの重要なファイルの復元（数世代バックアップを複数の方式で確保すること）。",
+      "page": "50",
+      "observation": null,
+      "needed_fault": null,
+      "confirm_by": "interview",
+      "reviewed": false,
+      "rasis": [
+        "security"
+      ],
+      "processes": [
+        "operation"
+      ],
+      "test_levels": [],
+      "note": "運用の手順・体制・文書。人に聞いて確かめる。"
+    }
+  ]
+}
