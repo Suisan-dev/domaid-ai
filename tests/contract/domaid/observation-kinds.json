@@ -64,6 +64,10 @@
     "support": "judged"
   },
   {
+    "id": "browser_cookie",
+    "support": "judged"
+  },
+  {
     "id": "screen_structure",
     "support": "recorded_only"
   },

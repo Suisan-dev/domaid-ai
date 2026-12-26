@@ -257,7 +257,7 @@
       "id": "4-iv-a",
       "text": "ログイン成功後に、新しくセッションを開始する。",
       "page": "108",
-      "observation": "session_id_change",
+      "observation": "browser_cookie",
       "needed_fault": null,
       "confirm_by": null,
       "reviewed": false,
@@ -270,7 +270,7 @@
       "test_levels": [
         "system"
       ],
-      "note": "ログインの前と後のセッションIDを比べる判定が要る。2つの観測を比べる判定条件はデータベースの行にしか無い。"
+      "note": "ログインの前と後で、セッションの Cookie の値が変わることを見る（domaid の browser_cookie_change。値は記録せず、同じ試行の中の目印で比べる）。"
     },
     {
       "id": "4-iv-b",
@@ -295,7 +295,7 @@
       "id": "4-v",
       "text": "セッションIDを固定値にしない。",
       "page": "108",
-      "observation": "session_id_change",
+      "observation": "browser_cookie",
       "needed_fault": null,
       "confirm_by": null,
       "reviewed": false,
@@ -308,7 +308,7 @@
       "test_levels": [
         "system"
       ],
-      "note": "2回のセッションのIDを比べる判定が要る。"
+      "note": "ログアウトして入り直す前と後で、セッションの Cookie の値が変わることを見る。別の利用者・別の端末との重なりは確かめない。"
     },
     {
       "id": "4-vi",

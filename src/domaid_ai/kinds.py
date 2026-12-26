@@ -30,6 +30,7 @@ OBSERVATION_KINDS: dict[str, str] = {
     "database_relation": JUDGED,
     "browser_attribute": JUDGED,
     "browser_header": JUDGED,
+    "browser_cookie": JUDGED,
     "screen_structure": RECORDED_ONLY,
     "http_exchanges": RECORDED_ONLY,
     "program_observation": JUDGED,

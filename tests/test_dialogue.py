@@ -29,7 +29,7 @@ def test_draft_aspects_have_no_links_and_match_domaid_set_aspects(corpus):
     assert "未確認" in first["origin"]
     assert result["aspects"][1]["support"] == "unsupported"
     kinds = {k["id"] for k in model.calls[0]["payload"]["observation_kinds"]}
-    assert "database_rows" in kinds and "browser_attribute" in kinds and len(kinds) == 26
+    assert "database_rows" in kinds and "browser_attribute" in kinds and len(kinds) == 27
 
 
 @pytest.mark.parametrize("bad", [aspect(observation="telepathy"), aspect(text=" ")])
