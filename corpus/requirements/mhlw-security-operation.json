@@ -1153,7 +1153,7 @@
       "text": "利用者が医療情報を入力・参照する端末から長時間離席する際など、正当な利用者以外の者による入 力・参照が生じないよう対策を実施すること。",
       "page": "32",
       "observation": "browser_text",
-      "needed_fault": "idle_time_elapsed",
+      "needed_fault": null,
       "confirm_by": null,
       "reviewed": false,
       "rasis": [
@@ -1165,7 +1165,7 @@
       "test_levels": [
         "system"
       ],
-      "note": "一定時間操作しなかった後に、再び認証を求められることを見る。時間を進める手段が要る。"
+      "note": "対象のタイムアウトを試験用に短く設定し、待つ手順（domaid の wait）の後の操作で、再び認証を求められることを見る。本番の設定の値は確かめない。"
     },
     {
       "id": "13-1",
