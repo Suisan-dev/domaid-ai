@@ -75,12 +75,15 @@ _LAW_NUMBER = re.compile(
 _NOT_IN_LAW_API = ("告示",)
 _NAMING = r"以下[^「」『』。]{0,12}[「『]([^「」『』\n]{1,40})[」』][^「」『』。]{0,12}(?:という|と言う|とする|と略|と呼)"
 # 「正式な名前」（…。以下「通称」という。）と、「正式な名前（以下「通称」という。）…」の形。
+# 定義は、名前のすぐ後ろの括弧の中にあるものだけを見る。名前と定義の間に置けるのは、閉じた括弧（版や発行元の注記）だけで、
+# ほかの文が挟まるときは、後ろの定義は別の文書のものとして扱う。
+_PAREN_BODY = r"(?:[^「」『』（）()]|[（(][^「」『』（）()]{0,60}[）)]){0,120}"
 _ALIAS_OF_QUOTED = re.compile(
-    rf"[「『]([^「」『』\n]{{2,{MAX_NAME + 40}}})[」』][^「」『』。]{{0,30}}?[（(][^「」『』]{{0,80}}?{_NAMING}"
+    rf"[「『]([^「」『』\n]{{2,{MAX_NAME + 40}}})[」』]\s*(?:[（(]{_PAREN_BODY}[）)]\s*){{0,3}}[（(]{_PAREN_BODY}?{_NAMING}"
 )
 _ALIAS_OF_OPEN_QUOTE = re.compile(rf"[「『]([^「」『』（）()\n]{{2,{MAX_NAME + 40}}})[（(]\s*{_NAMING}")
 # 正式な名前（平成15年法律第57号。以下「通称」という。）の形。名前は法令番号から法令API で引く。
-_ALIAS_OF_NUMBER = re.compile(rf"({_LAW_NUMBER.pattern})[^「」『』]{{0,20}}?{_NAMING}")
+_ALIAS_OF_NUMBER = re.compile(rf"({_LAW_NUMBER.pattern})[^「」『』（）()]{{0,20}}?{_NAMING}")
 _AMENDMENT = re.compile(r"年改正法$")
 _KANJI_DIGITS = "〇一二三四五六七八九"
 
@@ -426,6 +429,9 @@ def merge_same_laws(references: list[Reference]) -> list[Reference]:
         law = official.get(reference.key)
         if law is not None and law is not reference and not reference.law:
             law.citations += [c for c in reference.citations if c not in law.citations]
+            law.aliases += [a for a in reference.aliases if key_of(a) != law.key and a not in law.aliases]
+            # 一覧にある参照は法令API で引いていない。まとめた先が「一覧に無い」にならないよう、出典の id を引き継ぐ。
+            law.listed_source_id = law.listed_source_id or reference.listed_source_id
             continue
         kept.append(reference)
     return sorted(kept, key=lambda r: (-len(r.citations), r.title))

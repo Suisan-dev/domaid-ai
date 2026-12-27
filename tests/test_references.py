@@ -312,3 +312,40 @@ def test_a_volume_of_a_listed_guideline_is_listed_only_when_the_catalog_has_that
         "架空情報の保護に関する法律についてのガイドライン(外国にある第三者への提供編)": None,
         "架空情報の保護に関する法律についてのガイドライン": "synthetic",
     }
+
+
+def test_an_alias_is_not_taken_from_the_definition_of_a_later_document():
+    found = references.extract(
+        [
+            chunk(
+                "「合成の運用基準」（第2版）と架空情報の保護に関する法律（平成15年法律第57号。以下「情報保護法」という。）を守る。"
+                "「情報保護法」に従う。平成16年法律第1号）と別の法律（以下「別法」という。）と「別法」。"
+            )
+        ]
+    )
+    by_title = {r.title: r for r in found}
+    assert by_title["合成の運用基準"].aliases == []
+    assert by_title["平成十五年法律第五十七号"].aliases == ["情報保護法"]
+    # 括弧をまたぐ定義は法令番号へ寄せない。
+    assert by_title["平成十六年法律第一号"].aliases == [] and by_title["別法"].kind == "law_candidate"
+
+
+def test_merging_by_official_title_keeps_aliases_and_the_catalog_match():
+    number = references.Reference("平成十五年法律第五十七号", "law_number", [references.Citation("a", "1")])
+    number.law = {
+        "law_id": "415AC0000000057",
+        "law_num": "平成十五年法律第五十七号",
+        "law_title": "架空情報の保護に関する法律",
+    }
+    named = references.Reference(
+        "架空情報の保護に関する法律",
+        "law_candidate",
+        [references.Citation("b", "2")],
+        ["情報保護法"],
+        "synthetic",
+    )
+    merged = references.merge_same_laws([number, named])
+    assert len(merged) == 1
+    assert merged[0].listed_source_id == "synthetic"
+    assert sorted(merged[0].aliases) == ["平成十五年法律第五十七号", "情報保護法"]
+    assert {(c.document_id, c.page) for c in merged[0].citations} == {("a", "1"), ("b", "2")}
