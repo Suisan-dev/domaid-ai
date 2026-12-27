@@ -42,6 +42,8 @@
 uv sync
 uv run domaid-ai sources
 uv run domaid-ai ingest --all
+uv run domaid-ai references                 # 取り込んだ文書が参照している文書の名前と、一覧にあるか
+uv run domaid-ai references --resolve-laws  # 一覧に無い法令の候補を e-Gov 法令API で引く（外部へ接続する）
 ```
 
 ### 保存先
