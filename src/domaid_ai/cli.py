@@ -154,6 +154,7 @@ def _references(args: argparse.Namespace, store: Any) -> int:
     if args.resolve_laws:
         # 法令API へ送るのは、公開文書の本文にあった法令名だけ。
         references_module.resolve_laws(found, references_module.fetch_law_api)
+        found = references_module.merge_same_laws(found)
     result = references_module.report(found)
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -173,8 +174,9 @@ def _references(args: argparse.Namespace, store: Any) -> int:
             state = f"一覧に無い。法令API：{reference.law_note}"
         else:
             state = "一覧に無い"
-        kind = "法令の候補" if reference.kind == "law_candidate" else "指針・基準など"
-        print(f"- {reference.title}［{kind}］{state}\n    参照元：{where}{more}")
+        kind = {"law_candidate": "法令の候補", "law_number": "法令番号"}.get(reference.kind, "指針・基準など")
+        also = f"\n    別の書き方：{'、'.join(reference.aliases)}" if reference.aliases else ""
+        print(f"- {reference.title}［{kind}］{state}{also}\n    参照元：{where}{more}")
     print(result["limits"])
     return 0
 

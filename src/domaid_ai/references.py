@@ -7,6 +7,10 @@
   鉤括弧の無い参照、通称（括弧の中に種類の語が無いもの）、章・別冊・別添への参照は拾わない。
 - 「法」で終わる名前は法令の候補とする。「方法」「手法」などの語で終わるものは除くが、法令でない名前が残りうる。
   法令かどうかは、法令API で引いたとき（resolve_laws）にだけ確かめる。
+- 法令番号（「平成15年法律第57号」の形）は、鉤括弧が無くても拾う。法令API にあるのは法律・政令・勅令・府省令・規則で、
+  告示は引けない。
+- 本文が「以下「○○」という。」と通称を定めているときは、その文書の中に限り、通称を定義の相手（鉤括弧の中の正式な名前か、
+  法令番号）へ寄せる。定義の書き方がこの形でない通称は、別の名前として残る。
 - 一覧にあるかは、題名の一致か、10文字以上の題名がもう一方の末尾に一致するかで見る（版の表記と空白の違いは除く）。名前を変えて改定された文書は、一覧に無いと出る。
 
 拾った名前は候補の出どころであり、その文書がその分野で従うべきものか、最新の版かは言えない。
@@ -32,7 +36,7 @@ MIN_LAW_NAME = 2
 MAX_NAME = 80
 # 一方の題名がもう一方の末尾に一致するとき、同じ文書とみなす短いほうの長さの下限。短い名前の取り違えを避ける。
 MIN_CONTAINED = 10
-MAX_LAW_LOOKUPS = 50
+MAX_LAW_LOOKUPS = 300
 
 _GUIDELINE_ENDINGS = (
     "ガイドライン",
@@ -61,6 +65,25 @@ _TRAILER = re.compile(
 )
 _QUOTED = re.compile(rf"[「『]([^「」『』\n]{{{MIN_LAW_NAME},{MAX_NAME + 40}}})[」』]")
 
+_NUMERAL = r"[0-9元〇一二三四五六七八九十百千]+"
+# 法令番号。発出した機関の名前（「厚生労働省」「個人情報保護委員会」など）が種類の前に付く。
+_LAW_NUMBER = re.compile(
+    rf"(明治|大正|昭和|平成|令和)\s*({_NUMERAL})\s*年\s*"
+    rf"([^\s0-9「」『』（）()、。,.]{{0,30}}?(?:法律|政令|勅令|省令|府令|規則|告示))\s*第\s*({_NUMERAL})\s*号"
+)
+# 法令API（Version 2）に無い種類。
+_NOT_IN_LAW_API = ("告示",)
+_NAMING = r"以下[^「」『』。]{0,12}[「『]([^「」『』\n]{1,40})[」』][^「」『』。]{0,12}(?:という|と言う|とする|と略|と呼)"
+# 「正式な名前」（…。以下「通称」という。）と、「正式な名前（以下「通称」という。）…」の形。
+_ALIAS_OF_QUOTED = re.compile(
+    rf"[「『]([^「」『』\n]{{2,{MAX_NAME + 40}}})[」』][^「」『』。]{{0,30}}?[（(][^「」『』]{{0,80}}?{_NAMING}"
+)
+_ALIAS_OF_OPEN_QUOTE = re.compile(rf"[「『]([^「」『』（）()\n]{{2,{MAX_NAME + 40}}})[（(]\s*{_NAMING}")
+# 正式な名前（平成15年法律第57号。以下「通称」という。）の形。名前は法令番号から法令API で引く。
+_ALIAS_OF_NUMBER = re.compile(rf"({_LAW_NUMBER.pattern})[^「」『』]{{0,20}}?{_NAMING}")
+_AMENDMENT = re.compile(r"年改正法$")
+_KANJI_DIGITS = "〇一二三四五六七八九"
+
 FetchJson = Callable[[str], Any]
 
 
@@ -75,8 +98,11 @@ class Reference:
     """参照されている文書の名前。title は本文に最初に出た書き方（和文の間の空白は詰める）。"""
 
     title: str
-    kind: str  # guideline（指針・基準など）か law_candidate（法令の候補）
+    # guideline（指針・基準など）、law_candidate（法令の候補）、law_number（法令番号）
+    kind: str
     citations: list[Citation] = field(default_factory=list)
+    # 同じ文書を指す別の書き方（本文が定めた通称、法令API で同じ法令と分かった名前）。
+    aliases: list[str] = field(default_factory=list)
     # 一覧にある文書なら、その出典の id。
     listed_source_id: str | None = None
     # 法令API で結びつけた法令（resolve_laws を呼んだときだけ）。
@@ -92,6 +118,7 @@ class Reference:
         return {
             "title": self.title,
             "kind": self.kind,
+            "aliases": self.aliases,
             "citations": [{"document_id": c.document_id, "page": c.page} for c in self.citations],
             "listed_source_id": self.listed_source_id,
             "law": self.law,
@@ -99,23 +126,46 @@ class Reference:
         }
 
 
+# 題名の後ろの「（通則編）」「（システム運用編）」は、版や日付と違い、別の文書（分冊）を表す。
+_EDITION = re.compile(r"[（(]([^（）()]{1,20}編)[）)]$")
+
+
 def _strip_trailers(text: str) -> str:
+    """後ろの版や日付の表記を落とす。分冊の表記（…編）は落とさない。"""
     while True:
+        if _EDITION.search(text):
+            return text
         stripped = _TRAILER.sub("", text).rstrip(" 　")
         if stripped == text:
             return text
         text = stripped
 
 
+def _squash(title: str) -> str:
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", title))
+
+
+def _split_edition(title: str) -> tuple[str, str | None]:
+    """題名を、分冊を除いた本体と、分冊の名前（無ければ None）に分ける。"""
+    text = _strip_trailers(_squash(title))
+    match = _EDITION.search(text)
+    if not match:
+        return text, None
+    return _strip_trailers(text[: match.start()]), match.group(1)
+
+
 def key_of(title: str) -> str:
-    """題名を比べるための形。全角と半角をそろえ、空白を除き、後ろの版や日付の表記を落とす。"""
-    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", title))
-    return _strip_trailers(text).casefold()
+    """題名を比べるための形。全角と半角をそろえ、空白を除き、後ろの版や日付の表記を落とす。分冊の表記は残す。"""
+    base, edition = _split_edition(title)
+    return (f"{base}({edition})" if edition else base).casefold()
 
 
 def _kind(name: str) -> str | None:
-    core = _strip_trailers(re.sub(r"\s+", "", unicodedata.normalize("NFKC", name)))
+    core = _split_edition(name)[0]
     if len(core) > MAX_NAME or core.startswith(_SELF):
+        return None
+    # 種類の語だけの名前（「ガイドライン」「基準」）と、改正法の呼び方（「令和2年改正法」）は文書の名前ではない。
+    if core in _GUIDELINE_ENDINGS or core in _LAW_ENDINGS or _AMENDMENT.search(core):
         return None
     if len(core) >= MIN_NAME and core.endswith(_GUIDELINE_ENDINGS):
         return "guideline"
@@ -124,21 +174,113 @@ def _kind(name: str) -> str | None:
     return None
 
 
+def _to_int(numeral: str) -> int | None:
+    """「57」「五十七」「二〇」「元」を数にする。読めなければ None。"""
+    if numeral == "元":
+        return 1
+    if numeral.isdigit():
+        return int(numeral)
+    if not any(unit in numeral for unit in "十百千"):
+        if all(char in _KANJI_DIGITS for char in numeral):
+            return int("".join(str(_KANJI_DIGITS.index(char)) for char in numeral))
+        return None
+    total, current = 0, 0
+    for char in numeral:
+        if char in _KANJI_DIGITS:
+            current = _KANJI_DIGITS.index(char)
+        elif char in "十百千":
+            total += (current or 1) * {"十": 10, "百": 100, "千": 1000}[char]
+            current = 0
+        else:
+            return None
+    return total + current
+
+
+def _to_kanji(number: int) -> str:
+    """法令番号の書き方（五十七、百二十二、千二十）にする。"""
+    if number <= 0 or number >= 10000:
+        raise ValueError(number)
+    out = ""
+    for unit, name in ((1000, "千"), (100, "百"), (10, "十")):
+        digit, number = divmod(number, unit)
+        if digit:
+            out += ("" if digit == 1 else _KANJI_DIGITS[digit]) + name
+    return out + (_KANJI_DIGITS[number] if number else "")
+
+
+def law_number(match: re.Match[str], offset: int = 0) -> str | None:
+    """法令番号を法令API の書き方（平成十五年法律第五十七号）にそろえる。読めない数なら None。"""
+    era, year, kind, number = (match.group(offset + i) for i in range(1, 5))
+    year_value, number_value = _to_int(year), _to_int(number)
+    if not year_value or not number_value or year_value >= 10000 or number_value >= 10000:
+        return None
+    year_text = "元" if year_value == 1 else _to_kanji(year_value)
+    return f"{era}{year_text}年{kind}第{_to_kanji(number_value)}号"
+
+
+def _number_key(number: str) -> str:
+    return f"num:{number}"
+
+
+def _aliases(text: str) -> dict[str, tuple[str, str]]:
+    """本文が定めた通称。通称の key から、(定義の相手の種類, 相手) を引く。相手は正式な名前か法令番号。"""
+    found: dict[str, tuple[str, str]] = {}
+    # 鉤括弧の中の正式な名前を先に見る（名前と法令番号の両方が書かれているときは、名前へ寄せる）。
+    for pattern in (_ALIAS_OF_QUOTED, _ALIAS_OF_OPEN_QUOTE):
+        for match in pattern.finditer(text):
+            full, alias = match.group(1).strip(), match.group(2).strip()
+            if key_of(full) != key_of(alias):
+                found.setdefault(key_of(alias), ("title", full))
+    for match in _ALIAS_OF_NUMBER.finditer(text):
+        number = law_number(match, offset=1)
+        if number:
+            found.setdefault(key_of(match.group(6)), ("number", number))
+    return found
+
+
 def extract(chunks: Iterable[Chunk]) -> list[Reference]:
-    """断片から参照されている文書の名前を拾う。同じ名前（key_of が同じ）は1つにまとめる。"""
+    """断片から参照されている文書の名前と法令番号を拾う。同じ名前（key_of が同じ）は1つにまとめる。
+
+    本文が定めた通称は、その文書の中に限り、定義の相手へ寄せる（別の文書が同じ通称を別の意味で使うことがある）。
+    """
+    # PDF の改行は断片では空白になっている。和文の間の空白を詰めてから拾う。
+    pages = [(chunk, normalize(unicodedata.normalize("NFKC", chunk.text))) for chunk in chunks]
+    aliases: dict[str, dict[str, tuple[str, str]]] = {}
+    for chunk, text in pages:
+        for alias, target in _aliases(text).items():
+            aliases.setdefault(chunk.document_id, {}).setdefault(alias, target)
+
     found: dict[str, Reference] = {}
-    for chunk in chunks:
-        # PDF の改行は断片では空白になっている。和文の間の空白を詰めてから拾う。
-        text = normalize(chunk.text)
+
+    def cite(key: str, title: str, kind: str, chunk: Chunk, alias: str | None = None) -> None:
+        reference = found.setdefault(key, Reference(title=title, kind=kind))
+        citation = Citation(chunk.document_id, chunk.page)
+        if citation not in reference.citations:
+            reference.citations.append(citation)
+        if alias and key_of(alias) != reference.key and alias not in reference.aliases:
+            reference.aliases.append(alias)
+
+    for chunk, text in pages:
+        local = aliases.get(chunk.document_id, {})
+        for match in _LAW_NUMBER.finditer(text):
+            number = law_number(match)
+            if number:
+                cite(_number_key(number), number, "law_number", chunk)
         for match in _QUOTED.finditer(text):
             name = match.group(1).strip()
-            kind = _kind(name)
-            if kind is None:
+            target = local.get(key_of(name))
+            if target and target[0] == "number":
+                cite(_number_key(target[1]), target[1], "law_number", chunk, alias=name)
                 continue
-            reference = found.setdefault(key_of(name), Reference(title=name, kind=kind))
-            citation = Citation(chunk.document_id, chunk.page)
-            if citation not in reference.citations:
-                reference.citations.append(citation)
+            if target:
+                # 定義の相手が種類の語で終わらない名前（英語の題名など）でも、通称の種類を使って残す。
+                kind = _kind(target[1]) or _kind(name)
+                if kind:
+                    cite(key_of(target[1]), target[1], kind, chunk, alias=name)
+                continue
+            kind = _kind(name)
+            if kind:
+                cite(key_of(name), name, kind, chunk)
     return sorted(found.values(), key=lambda r: (-len(r.citations), r.title))
 
 
@@ -152,12 +294,26 @@ def _same(a: str, b: str) -> bool:
 
 
 def mark_listed(references: list[Reference], catalog: Catalog) -> list[Reference]:
-    """一覧にある文書の題名と一致する参照に、その出典の id を付ける。"""
-    names = [(key_of(s.title), s.id) for s in catalog.sources]
-    names += [(key_of(d.listed_title), s.id) for s in catalog.sources for d in s.documents]
+    """一覧にある文書の題名と一致する参照に、その出典の id を付ける。
+
+    分冊の表記（…編）が付いた参照は、その出典の題名か文書の題名に同じ分冊の名前があるときだけ、一覧にあるとする。
+    「…ガイドライン（外国にある第三者への提供編）」は、通則編だけを一覧に持つ出典とは別の文書である。
+    """
+    sources = []
+    for source in catalog.sources:
+        names = [source.title, *(d.listed_title for d in source.documents)]
+        bases = {_split_edition(name)[0].casefold() for name in names} - {""}
+        sources.append((source.id, bases, _squash(" ".join(names))))
     for reference in references:
+        base, edition = _split_edition(reference.title)
         reference.listed_source_id = next(
-            (source_id for name, source_id in names if name and _same(reference.key, name)), None
+            (
+                source_id
+                for source_id, bases, text in sources
+                if any(_same(base.casefold(), name) for name in bases)
+                and (edition is None or f"{edition}" in text)
+            ),
+            None,
         )
     return references
 
@@ -185,27 +341,94 @@ def resolve_law(title: str, fetch_json: FetchJson) -> tuple[dict[str, Any] | Non
         return None, "not_found"
     if len(hits) > 1:
         return None, "ambiguous"
-    info, revision = hits[0].get("law_info") or {}, hits[0].get("revision_info") or {}
+    return _linked(hits[0]), None
+
+
+def _linked(law: dict[str, Any]) -> dict[str, Any]:
+    info, revision = law.get("law_info") or {}, law.get("revision_info") or {}
     return {
         "law_id": info.get("law_id"),
         "law_num": info.get("law_num"),
         "law_title": revision.get("law_title"),
         "category": revision.get("category"),
-    }, None
+    }
+
+
+def resolve_law_number(number: str, fetch_json: FetchJson) -> tuple[dict[str, Any] | None, str | None]:
+    """法令番号を法令API で引く。番号が一致する法令がちょうど1つのときだけ結びつける。"""
+    if number.rsplit("第", 1)[0].endswith(_NOT_IN_LAW_API):
+        return None, "not_in_law_api"
+    try:
+        answer = fetch_json(f"{LAW_API}?{urlencode({'law_num': number, 'limit': 5})}")
+    except Exception as error:  # 取得できない・JSON でない
+        return None, f"error: {type(error).__name__}"
+    laws = answer.get("laws") if isinstance(answer, dict) else None
+    if not isinstance(laws, list):
+        return None, "error: unexpected_response"
+    hits = [
+        law for law in laws if isinstance(law, dict) and (law.get("law_info") or {}).get("law_num") == number
+    ]
+    if not hits:
+        return None, "not_found"
+    if len(hits) > 1:
+        return None, "ambiguous"
+    return _linked(hits[0]), None
 
 
 def resolve_laws(references: list[Reference], fetch_json: FetchJson, limit: int = MAX_LAW_LOOKUPS) -> int:
-    """一覧に無い法令の候補を法令API で引く。引いた件数を返す。上限を超えた分は引かない。"""
+    """一覧に無い法令の候補と法令番号を法令API で引く。引いた件数を返す。上限を超えた分は引かない。"""
     looked = 0
     for reference in references:
-        if reference.kind != "law_candidate" or reference.listed_source_id:
+        if reference.kind not in ("law_candidate", "law_number") or reference.listed_source_id:
+            continue
+        if reference.kind == "law_number" and reference.title.rsplit("第", 1)[0].endswith(_NOT_IN_LAW_API):
+            reference.law_note = "not_in_law_api"
             continue
         if looked >= limit:
             reference.law_note = "not_looked_up"
             continue
         looked += 1
-        reference.law, reference.law_note = resolve_law(reference.title, fetch_json)
+        if reference.kind == "law_number":
+            reference.law, reference.law_note = resolve_law_number(reference.title, fetch_json)
+        else:
+            reference.law, reference.law_note = resolve_law(reference.title, fetch_json)
     return looked
+
+
+def merge_same_laws(references: list[Reference]) -> list[Reference]:
+    """法令API で同じ法令ID に結びついた参照（正式名・略称・法令番号）を1つにまとめる。題名は法令API の正式名にする。"""
+    merged: dict[str, Reference] = {}
+    out: list[Reference] = []
+    for reference in references:
+        law_id = (reference.law or {}).get("law_id")
+        if not law_id:
+            out.append(reference)
+            continue
+        first = merged.get(law_id)
+        if first is None:
+            official = reference.law.get("law_title") or reference.title
+            names = [reference.title, *reference.aliases]
+            first = Reference(
+                official, "law_candidate", list(reference.citations), [], None, reference.law, None
+            )
+            merged[law_id] = first
+            out.append(first)
+        else:
+            names = [reference.title, *reference.aliases]
+            first.citations += [c for c in reference.citations if c not in first.citations]
+        for name in names:
+            if key_of(name) != first.key and name not in first.aliases:
+                first.aliases.append(name)
+    # 鉤括弧の中に書かれた名前が、法令番号から引いた法令の正式名と同じなら、同じ法令としてまとめる。
+    official = {reference.key: reference for reference in merged.values()}
+    kept = []
+    for reference in out:
+        law = official.get(reference.key)
+        if law is not None and law is not reference and not reference.law:
+            law.citations += [c for c in reference.citations if c not in law.citations]
+            continue
+        kept.append(reference)
+    return sorted(kept, key=lambda r: (-len(r.citations), r.title))
 
 
 def fetch_law_api(url: str) -> Any:

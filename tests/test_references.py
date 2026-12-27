@@ -31,7 +31,7 @@ def test_quoted_names_ending_in_a_document_word_are_collected_with_where_they_ap
     )
     by_title = {r.title: r for r in found}
     # PDF の改行でできた和文の間の空白と、版の表記の違いは同じ名前にまとめる。
-    standard = by_title["合成の運用基準（第 2 版）"]
+    standard = by_title["合成の運用基準(第 2 版)"]
     assert standard.kind == "guideline"
     assert [(c.document_id, c.page) for c in standard.citations] == [
         ("synthetic-main", "3"),
@@ -165,8 +165,150 @@ def test_a_law_is_not_matched_to_a_guideline_whose_title_contains_its_name(corpu
 
 
 def test_short_law_names_are_collected_but_short_ordinary_words_are_not():
-    found = references.extract([chunk("「民法」「医師法」「方法」「違法」「基準」「指針」")])
+    found = references.extract(
+        [chunk("「民法」「医師法」「方法」「違法」「基準」「指針」「ガイドライン」「令和2年改正法」")]
+    )
     assert sorted((r.title, r.kind) for r in found) == [
         ("医師法", "law_candidate"),
         ("民法", "law_candidate"),
     ]
+
+
+def test_law_numbers_are_collected_without_brackets_in_the_form_the_law_api_uses():
+    found = references.extract(
+        [
+            chunk(
+                "架空情報の保護に関する法律（平成 15 年法律第 57 号）と、試験省令（令和元年試験省令第百二十二号）と、平成２８年試験委員会告示第６号。"
+            )
+        ]
+    )
+    assert sorted((r.title, r.kind) for r in found) == [
+        ("令和元年試験省令第百二十二号", "law_number"),
+        ("平成二十八年試験委員会告示第六号", "law_number"),
+        ("平成十五年法律第五十七号", "law_number"),
+    ]
+
+
+def test_kanji_numerals_round_trip():
+    for number in (1, 9, 10, 11, 20, 57, 100, 105, 122, 205, 1000, 1020, 2026):
+        assert references._to_int(references._to_kanji(number)) == number
+    assert (
+        references._to_int("二〇") == 20 and references._to_int("元") == 1 and references._to_int("x") is None
+    )
+
+
+def test_an_alias_defined_in_a_document_is_folded_into_the_name_it_stands_for():
+    found = references.extract(
+        [
+            chunk(
+                "「合成の情報システムの運用に関するガイドライン」（試験省。以下「運用ガイドライン」という。）に従う。",
+                "1",
+            ),
+            chunk("詳しくは「運用ガイドライン」を参照する。", "4"),
+            # 別の文書では、同じ呼び方が別の文書を指しうる。定義の無い文書では寄せない。
+            chunk("「運用ガイドライン」を参照する。", "2", document_id="synthetic-other"),
+        ]
+    )
+    by_title = {r.title: r for r in found}
+    full = by_title["合成の情報システムの運用に関するガイドライン"]
+    assert full.aliases == ["運用ガイドライン"]
+    assert [(c.document_id, c.page) for c in full.citations] == [
+        ("synthetic-main", "1"),
+        ("synthetic-main", "4"),
+    ]
+    assert [(c.document_id, c.page) for c in by_title["運用ガイドライン"].citations] == [
+        ("synthetic-other", "2")
+    ]
+
+
+def test_an_alias_inside_an_unclosed_quote_and_an_alias_of_a_law_number_are_folded():
+    found = references.extract(
+        [
+            chunk(
+                "試験省の「合成の安全対策に関するガイドライン（以下「ガイドライン」という。）」を読む。「ガイドライン」に従う。"
+            ),
+            chunk(
+                "架空情報の保護に関する法律（平成15年法律第57号。以下「架空情報保護法」という。）と「架空情報保護法」。",
+                "2",
+            ),
+        ]
+    )
+    by_title = {r.title: r for r in found}
+    assert by_title["合成の安全対策に関するガイドライン"].aliases == ["ガイドライン"]
+    number = by_title["平成十五年法律第五十七号"]
+    assert number.kind == "law_number" and number.aliases == ["架空情報保護法"]
+    assert len(found) == 2
+
+
+def test_law_numbers_are_looked_up_by_number_and_notices_are_not_sent():
+    asked = []
+
+    def fetch(url: str):
+        from urllib.parse import parse_qs, urlsplit
+
+        query = parse_qs(urlsplit(url).query)
+        asked.append(query)
+        if query.get("law_num") == ["平成十五年法律第五十七号"]:
+            found_law = law("架空情報の保護に関する法律", "415AC0000000057", "架空情報保護法")
+            found_law["law_info"]["law_num"] = "平成十五年法律第五十七号"
+            return {"laws": [found_law]}
+        if query.get("law_title") == ["架空情報保護法"]:
+            found_law = law("架空情報の保護に関する法律", "415AC0000000057", "架空情報保護法")
+            found_law["law_info"]["law_num"] = "平成十五年法律第五十七号"
+            return {"laws": [found_law]}
+        return {"laws": []}
+
+    found = references.extract(
+        [
+            chunk(
+                "架空情報の保護に関する法律（平成15年法律第57号）、平成28年試験委員会告示第6号、令和3年法律第37号。"
+            ),
+            chunk(
+                "「架空情報保護法」と「架空情報の保護に関する法律」を参照する。",
+                "2",
+                document_id="synthetic-other",
+            ),
+        ]
+    )
+    references.resolve_laws(found, fetch)
+    notes = {r.title: r.law_note for r in found}
+    assert notes["平成二十八年試験委員会告示第六号"] == "not_in_law_api"
+    assert notes["令和三年法律第三十七号"] == "not_found"
+    assert not any("告示" in str(q) for q in asked)
+
+    merged = references.merge_same_laws(found)
+    same = [r for r in merged if r.law]
+    # 法令番号・略称・鉤括弧の中の正式名は、同じ法令として1つにまとまる。
+    assert len(same) == 1 and same[0].title == "架空情報の保護に関する法律"
+    assert sorted(same[0].aliases) == ["平成十五年法律第五十七号", "架空情報保護法"]
+    assert {(c.document_id, c.page) for c in same[0].citations} == {
+        ("synthetic-main", "1"),
+        ("synthetic-other", "2"),
+    }
+    assert len(merged) == 3
+
+
+def test_a_volume_of_a_listed_guideline_is_listed_only_when_the_catalog_has_that_volume(corpus: Path):
+    data = json.loads((corpus / "catalog.json").read_text(encoding="utf-8"))
+    data["sources"][0]["title"] = "架空情報の保護に関する法律についてのガイドライン（通則編）"
+    data["sources"][0]["documents"][0]["listed_title"] = "ガイドライン（通則編） PDF版（令和9年1月）"
+    (corpus / "catalog.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    catalog = corpus_module.load_catalog(corpus)
+    found = references.mark_listed(
+        references.extract(
+            [
+                chunk(
+                    "「架空情報の保護に関する法律についてのガイドライン（通則編）」"
+                    "「架空情報の保護に関する法律についてのガイドライン（外国にある第三者への提供編）」"
+                    "「架空情報の保護に関する法律についてのガイドライン」"
+                )
+            ]
+        ),
+        catalog,
+    )
+    listed = {r.title: r.listed_source_id for r in found}
+    assert listed == {
+        "架空情報の保護に関する法律についてのガイドライン(通則編)": "synthetic",
+        "架空情報の保護に関する法律についてのガイドライン(外国にある第三者への提供編)": None,
+        "架空情報の保護に関する法律についてのガイドライン": "synthetic",
+    }
