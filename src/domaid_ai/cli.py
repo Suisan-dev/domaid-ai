@@ -34,6 +34,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     draft.add_argument("--max-calls", type=int, default=40, help="モデルを呼ぶ回数の上限（既定 40）")
     draft.add_argument("--dry-run", action="store_true", help="モデルを呼ばず、呼ぶ回数だけを出す")
+    refs = sub.add_parser("references", help="取り込んだ文書が参照している文書の名前と、一覧にあるかを出す")
+    refs.add_argument(
+        "--resolve-laws",
+        action="store_true",
+        help="一覧に無い法令の候補を e-Gov 法令API で引く（外部へ接続する）",
+    )
+    refs.add_argument("--json", action="store_true", help="JSON で出す")
     serve = sub.add_parser("serve", help="HTTP APIを起動する")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8787)
@@ -95,6 +102,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "requirements":
         return _requirements(args, store)
 
+    if args.command == "references":
+        return _references(args, store)
+
     if args.command == "serve":
         import uvicorn
 
@@ -132,6 +142,41 @@ def main(argv: list[str] | None = None) -> int:
         uvicorn.run(app, host=args.host, port=args.port)
         return 0
     return 2
+
+
+def _references(args: argparse.Namespace, store: Any) -> int:
+    """取り込んだ文書が参照している文書の名前を出す。モデルは呼ばない。"""
+    from . import references as references_module
+
+    found = references_module.mark_listed(
+        references_module.extract(corpus_module.load_chunks(store)), store.catalog()
+    )
+    if args.resolve_laws:
+        # 法令API へ送るのは、公開文書の本文にあった法令名だけ。
+        references_module.resolve_laws(found, references_module.fetch_law_api)
+    result = references_module.report(found)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    counts = result["counts"]
+    print(
+        f"参照されている文書の名前 {counts['references']}件（一覧にある {counts['listed']}件、一覧に無い {counts['unlisted']}件）"
+    )
+    for reference in found:
+        where = "、".join(f"{c.document_id} p{c.page}" for c in reference.citations[:3])
+        more = f" ほか{len(reference.citations) - 3}か所" if len(reference.citations) > 3 else ""
+        if reference.listed_source_id:
+            state = f"一覧にある（{reference.listed_source_id}）"
+        elif reference.law:
+            state = f"一覧に無い。法令ID {reference.law['law_id']}（{reference.law['law_title']}）"
+        elif reference.law_note:
+            state = f"一覧に無い。法令API：{reference.law_note}"
+        else:
+            state = "一覧に無い"
+        kind = "法令の候補" if reference.kind == "law_candidate" else "指針・基準など"
+        print(f"- {reference.title}［{kind}］{state}\n    参照元：{where}{more}")
+    print(result["limits"])
+    return 0
 
 
 def _metered_model(store: Any):
