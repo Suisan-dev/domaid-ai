@@ -7,7 +7,7 @@
   鉤括弧の無い参照、通称（括弧の中に種類の語が無いもの）、章・別冊・別添への参照は拾わない。
 - 「法」で終わる名前は法令の候補とする。「方法」「手法」などの語で終わるものは除くが、法令でない名前が残りうる。
   法令かどうかは、法令API で引いたとき（resolve_laws）にだけ確かめる。
-- 一覧にあるかは、題名の一致で見る（版の表記と空白の違いは除く）。名前を変えて改定された文書は、一覧に無いと出る。
+- 一覧にあるかは、題名の一致か、10文字以上の題名がもう一方の末尾に一致するかで見る（版の表記と空白の違いは除く）。名前を変えて改定された文書は、一覧に無いと出る。
 
 拾った名前は候補の出どころであり、その文書がその分野で従うべきものか、最新の版かは言えない。
 照合に使うには、これまでどおりサーバーが取得して確かめ、人が了承する（collect.py）。
@@ -27,8 +27,10 @@ from .corpus import Catalog, Chunk, normalize
 
 LAW_API = "https://laws.e-gov.go.jp/api/2/laws"
 MIN_NAME = 4
+# 法令は「民法」「医師法」のように短い名前がある。
+MIN_LAW_NAME = 2
 MAX_NAME = 80
-# 一方の題名がもう一方に含まれるとき、同じ文書とみなす短いほうの長さの下限。短い名前の取り違えを避ける。
+# 一方の題名がもう一方の末尾に一致するとき、同じ文書とみなす短いほうの長さの下限。短い名前の取り違えを避ける。
 MIN_CONTAINED = 10
 MAX_LAW_LOOKUPS = 50
 
@@ -50,13 +52,14 @@ _GUIDELINE_ENDINGS = (
 _LAW_ENDINGS = ("法律", "施行令", "施行規則", "法")
 # 「法」で終わるが法令ではない語。
 _NOT_LAW = ("方法", "手法", "用法", "療法", "技法", "作法", "文法", "解法", "製法", "工法", "寸法", "論法")
+_NOT_LAW += ("合法", "違法", "不法", "適法", "遵法", "司法", "立法", "魔法", "筆法", "兵法")
 # 文書そのものを指す言い方（「本ガイドライン」など）。参照ではない。
 _SELF = ("本", "当", "同", "上記", "前記", "この", "その", "各", "当該")
 # 題名の後ろに付く版や日付の表記。
 _TRAILER = re.compile(
     r"(?:[（(【\[][^（）()【】\[\]]{1,40}[）)】\]]|第[0-9.]+版|[Vv]er\.?[0-9.]+|[0-9]{4}年[0-9]{1,2}月(?:版)?)$"
 )
-_QUOTED = re.compile(rf"[「『]([^「」『』\n]{{{MIN_NAME},{MAX_NAME + 40}}})[」』]")
+_QUOTED = re.compile(rf"[「『]([^「」『』\n]{{{MIN_LAW_NAME},{MAX_NAME + 40}}})[」』]")
 
 FetchJson = Callable[[str], Any]
 
@@ -112,11 +115,11 @@ def key_of(title: str) -> str:
 
 def _kind(name: str) -> str | None:
     core = _strip_trailers(re.sub(r"\s+", "", unicodedata.normalize("NFKC", name)))
-    if len(core) < MIN_NAME or len(core) > MAX_NAME or core.startswith(_SELF):
+    if len(core) > MAX_NAME or core.startswith(_SELF):
         return None
-    if core.endswith(_GUIDELINE_ENDINGS):
+    if len(core) >= MIN_NAME and core.endswith(_GUIDELINE_ENDINGS):
         return "guideline"
-    if core.endswith(_LAW_ENDINGS) and not core.endswith(_NOT_LAW):
+    if len(core) >= MIN_LAW_NAME and core.endswith(_LAW_ENDINGS) and not core.endswith(_NOT_LAW):
         return "law_candidate"
     return None
 
@@ -142,8 +145,10 @@ def extract(chunks: Iterable[Chunk]) -> list[Reference]:
 def _same(a: str, b: str) -> bool:
     if a == b:
         return True
+    # 途中に含まれるだけでは同じ文書としない。「個人情報の保護に関する法律」は、
+    # 「個人情報の保護に関する法律についてのガイドライン」とは別の文書である。
     short, long = sorted((a, b), key=len)
-    return len(short) >= MIN_CONTAINED and short in long
+    return len(short) >= MIN_CONTAINED and long.endswith(short)
 
 
 def mark_listed(references: list[Reference], catalog: Catalog) -> list[Reference]:

@@ -137,3 +137,36 @@ def test_the_command_lists_references_without_calling_the_network(corpus: Path, 
     assert result["references"][0]["title"] == "別の合成の点検チェックリスト"
     assert result["references"][0]["citations"] == [{"document_id": "synthetic-main", "page": "1"}]
     assert "確かめていない" in result["limits"]
+
+
+def test_a_law_is_not_matched_to_a_guideline_whose_title_contains_its_name(corpus: Path):
+    data = json.loads((corpus / "catalog.json").read_text(encoding="utf-8"))
+    data["sources"][0]["title"] = "架空情報の保護に関する法律についてのガイドライン（通則編）"
+    (corpus / "catalog.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    catalog = corpus_module.load_catalog(corpus)
+    found = references.mark_listed(
+        references.extract(
+            [
+                chunk(
+                    "「架空情報の保護に関する法律」と「架空情報の保護に関する法律についてのガイドライン」と「試験省 架空情報の保護に関する法律についてのガイドライン」"
+                )
+            ]
+        ),
+        catalog,
+    )
+    listed = {r.title: r.listed_source_id for r in found}
+    assert listed == {
+        "架空情報の保護に関する法律": None,
+        "架空情報の保護に関する法律についてのガイドライン": "synthetic",
+        "試験省架空情報の保護に関する法律についてのガイドライン": "synthetic",
+    }
+    # 一覧に無い法令として、法令API で引く対象に残る。
+    assert references.resolve_laws(found, lambda url: {"laws": []}) == 1
+
+
+def test_short_law_names_are_collected_but_short_ordinary_words_are_not():
+    found = references.extract([chunk("「民法」「医師法」「方法」「違法」「基準」「指針」")])
+    assert sorted((r.title, r.kind) for r in found) == [
+        ("医師法", "law_candidate"),
+        ("民法", "law_candidate"),
+    ]
