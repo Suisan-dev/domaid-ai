@@ -1,0 +1,219 @@
+"""了承済みの発行元の一覧ページから文書を拾う（Suisan-dev/domaid-ai#53 の段2「一覧から拾う」）。
+
+モデルの検索とは別の経路で候補を出すため、人が指定した一覧ページ（法令・ガイドラインの一覧など）を取得し、
+そこからリンクされている文書（PDF・Markdown・テキスト）を列挙する。モデルは呼ばない。
+
+- 一覧ページのホストも、拾う文書のホストも、指定した特徴で許した発行元（一覧の publishers）に限る。
+  自動で取得しない発行元（fetch: manual）のページは取得しない。
+- 文書は取得しない（1ページに100本を超えるPDFが並ぶことがある）。候補は確かめていない状態（unchecked）で返し、
+  人が選んだものだけを、これまでどおり `/v1/sources/collected` で取得し直して題名を確かめ、一覧に足す。
+- 題名は、リンクの文字が「PDF版」のような一般的な言い方のときだけ、その前にある文字のまとまりから取る（推定）。
+  どちらから取ったかを title_from に残す。
+- 「新旧対照表」「追加・更新」へのリンクは、改正前後を並べた資料や更新の差分で、文書そのものではないので除く。
+
+拾った文書は候補であり、その分野で従うべき文書か、最新の版かは言えない。人が了承するまで照合に使わない。
+"""
+
+from __future__ import annotations
+
+import html
+import re
+import unicodedata
+from collections.abc import Callable
+from typing import Any
+from urllib.parse import urljoin, urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import references as references_module
+from .collect import CollectError, Fetch, LoadReferences, _listed_urls, publisher_for
+from .corpus import Catalog
+from .references import Reference
+
+MAX_LINKS = 300
+MAX_PAGE_BYTES = 5 * 1024 * 1024
+# 題名を探す、リンクの前の範囲（文字数。HTML のタグを含む）。
+LOOKBACK = 2000
+DOCUMENT_PATH = re.compile(r"\.(pdf|md|markdown|txt)$", re.I)
+# リンクの文字の後ろに付く、形式と大きさの注記（「(PDF : 188KB)」など）。
+_SIZE_NOTE = re.compile(
+    r"[\[［(（]\s*(?:PDF|pdf|ＰＤＦ)[^)）\]］]{0,30}[)）\]］]"
+    r"|[\[［(（]\s*[0-9.,]+\s*[KMG]i?B\s*[)）\]］]?",
+    re.I,
+)
+# それだけでは題名にならないリンクの文字。
+_GENERIC = re.compile(
+    r"^(?:PDF|HTML|本文|全文|概要|別添|別紙|資料|ダウンロード|こちら|ここ|詳細|一括|分割)?\s*"
+    r"(?:版|ファイル|形式|はこちら|をダウンロード|\(?[0-9]+\)?)?$",
+    re.I,
+)
+_EXCLUDED = ("新旧対照表", "追加・更新")
+_ANCHOR = re.compile(r"""(?is)<a\b[^>]*?href\s*=\s*["']([^"'#][^"']*)["'][^>]*>(.*?)</a>""")
+_TAG = re.compile(r"(?s)<[^>]+>")
+_DROP = re.compile(r"(?is)<!--.*?-->|<(script|style|noscript)\b.*?</\1>")
+LIMITS = (
+    "一覧ページにリンクされた文書の候補で、文書そのものは取得していない（unchecked）。題名はリンクの文字か、"
+    "その前にある文字のまとまり（推定）から取った。人が選んだ文書を了承するとき、サーバーが取得し直して題名を確かめる。"
+    "その分野で従うべき文書か、最新の版かは確かめていない。人が了承して取り込むまで照合に使わない。"
+)
+
+FetchPage = Callable[[str], bytes]
+
+
+class ListRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # 一覧ページの URL（https、許した発行元のホスト）。
+    page_url: str = Field(min_length=1, max_length=2000)
+    # 文書を照合に使う条件にする特徴（一覧の id）。発行元はこの特徴か、分野を問わないもので許したものに限る。
+    traits: list[str] = Field(default_factory=list, max_length=10)
+
+
+def _text(fragment: str) -> str:
+    text = html.unescape(_TAG.sub(" ", fragment))
+    return " ".join(unicodedata.normalize("NFKC", text).split())
+
+
+def _clean(text: str) -> str:
+    return " ".join(_SIZE_NOTE.sub(" ", text).split()).strip(" 「」『』[]［］|")
+
+
+def _generic(text: str) -> bool:
+    return not text or bool(_GENERIC.match(text)) or len(text) < 4
+
+
+def _preceding_title(raw: str, start: int) -> str:
+    """リンクの前にある文字のまとまりのうち、一般的な言い方でない最も近いもの。無ければ空。"""
+    pieces = [_clean(_text(p)) for p in re.split(r"(?s)<[^>]+>", raw[max(0, start - LOOKBACK) : start])]
+    for piece in reversed(pieces):
+        if not _generic(piece) and not piece.endswith(_EXCLUDED):
+            return piece[:300]
+    return ""
+
+
+def links_of(page_url: str, raw: str) -> list[dict[str, str]]:
+    """一覧ページの HTML から、文書へのリンク（URL、題名、題名の出どころ）を出現順に取り出す。"""
+    raw = _DROP.sub(" ", raw)
+    out: list[dict[str, str]] = []
+    for match in _ANCHOR.finditer(raw):
+        try:
+            url = urljoin(page_url, html.unescape(match.group(1).strip()))
+            path = urlsplit(url).path
+        except ValueError:
+            # 壊れた URL（「https://[invalid/x.pdf」など）は、そのリンクだけ飛ばす。
+            out.append(
+                {"url": match.group(1)[:300], "title": "", "title_from": "", "excluded": "invalid_url"}
+            )
+            continue
+        if not DOCUMENT_PATH.search(path):
+            continue
+        label = _clean(_text(match.group(2)))
+        if any(word in label for word in _EXCLUDED):
+            out.append({"url": url, "title": label, "title_from": "link_text", "excluded": "revision_notes"})
+            continue
+        if _generic(label):
+            title, source = _preceding_title(raw, match.start()), "preceding_text"
+        else:
+            title, source = label, "link_text"
+        out.append({"url": url, "title": title, "title_from": source, "link_text": label})
+    return out
+
+
+def _decode(data: bytes) -> str:
+    head = data[:2048].decode("ascii", "replace")
+    charset = re.search(r"""charset\s*=\s*["']?([A-Za-z0-9_-]+)""", head)
+    for encoding in [charset.group(1) if charset else None, "utf-8", "cp932", "euc_jp"]:
+        if not encoding:
+            continue
+        try:
+            return data.decode(encoding)
+        except (LookupError, UnicodeDecodeError):
+            continue
+    return data.decode("utf-8", "replace")
+
+
+def _match_reference(title: str, found: list[Reference]) -> str | None:
+    """題名が、取り込んだ文書の参照（一覧に無いもの）の題名か別の書き方と同じなら、その参照の題名。
+
+    題名の一致を先に見る。別の書き方（通称）は文書ごとに定めるので、通称だけで2つ以上の参照に当たるときは添えない。
+    """
+    key = references_module.key_of(title)
+    exact = next((r for r in found if r.key == key), None)
+    if exact is not None:
+        return None if exact.listed_source_id else exact.title
+    by_alias = [r for r in found if key in {references_module.key_of(a) for a in r.aliases}]
+    if len(by_alias) != 1 or by_alias[0].listed_source_id:
+        return None
+    return by_alias[0].title
+
+
+def list_documents(
+    request: ListRequest,
+    catalog: Catalog,
+    fetch: Fetch,
+    load_references: LoadReferences | None = None,
+) -> dict[str, Any]:
+    """一覧ページから文書の候補を拾う。文書は取得せず、一覧ページだけを取得する。"""
+    traits = list(dict.fromkeys(request.traits))
+    known = {t.id for t in catalog.traits}
+    unknown = [t for t in traits if t not in known]
+    if unknown:
+        raise CollectError(f"一覧にない特徴です: {unknown}")
+    allowed: list[str | None] = [None, *traits]
+    publisher, problems = publisher_for(request.page_url, catalog, allowed)
+    if publisher is None:
+        raise CollectError("一覧ページ: " + "；".join(problems))
+    if publisher.fetch == "manual":
+        raise CollectError(f"{publisher.name}は自動で取得しない発行元です")
+    data = fetch(request.page_url)
+    if len(data) > MAX_PAGE_BYTES:
+        raise CollectError("一覧ページが大きすぎます")
+    if data[:5] == b"%PDF-":
+        raise CollectError("一覧ページが PDF です。文書そのものは /v1/sources/collected で了承してください")
+    links = links_of(request.page_url, _decode(data))
+    listed = _listed_urls(catalog)
+    found = load_references() if load_references else []
+    candidates: list[dict[str, Any]] = []
+    excluded: dict[str, int] = {}
+    seen: set[str] = set()
+    for link in links:
+        url = link["url"]
+        if url in seen:
+            continue
+        seen.add(url)
+        if link.get("excluded"):
+            excluded[link["excluded"]] = excluded.get(link["excluded"], 0) + 1
+            continue
+        owner, _ = publisher_for(url, catalog, allowed)
+        if owner is None:
+            excluded["host_not_allowed"] = excluded.get("host_not_allowed", 0) + 1
+            continue
+        if not link["title"]:
+            excluded["no_title"] = excluded.get("no_title", 0) + 1
+            continue
+        if len(candidates) >= MAX_LINKS:
+            excluded["over_limit"] = excluded.get("over_limit", 0) + 1
+            continue
+        status = "already_listed" if url in listed else ("manual" if owner.fetch == "manual" else "unchecked")
+        candidates.append(
+            {
+                "title": link["title"],
+                "title_from": link["title_from"],
+                "link_text": link["link_text"],
+                "url": url,
+                "page_url": request.page_url,
+                "publisher": owner.name,
+                "status": status,
+                # 取り込んだ文書が名前を挙げている文書なら、その名前（参照と一覧の2つの経路で見つかった）。
+                "referenced_as": _match_reference(link["title"], found),
+            }
+        )
+    return {
+        "status": "candidate",
+        "limits": LIMITS,
+        "page_url": request.page_url,
+        "publisher": publisher.name,
+        "traits": traits,
+        "candidates": candidates,
+        "excluded": excluded,
+    }

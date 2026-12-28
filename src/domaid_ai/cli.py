@@ -41,6 +41,12 @@ def main(argv: list[str] | None = None) -> int:
         help="一覧に無い法令の候補を e-Gov 法令API で引く（外部へ接続する）",
     )
     refs.add_argument("--json", action="store_true", help="JSON で出す")
+    listing = sub.add_parser(
+        "list-page", help="了承済みの発行元の一覧ページから文書の候補を拾う（一覧ページだけを取得する）"
+    )
+    listing.add_argument("page_url")
+    listing.add_argument("--trait", action="append", default=[], help="条件にする特徴の id（繰り返せる）")
+    listing.add_argument("--json", action="store_true", help="JSON で出す")
     serve = sub.add_parser("serve", help="HTTP APIを起動する")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8787)
@@ -105,6 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "references":
         return _references(args, store)
 
+    if args.command == "list-page":
+        return _list_page(args, store)
+
     if args.command == "serve":
         import uvicorn
 
@@ -142,6 +151,40 @@ def main(argv: list[str] | None = None) -> int:
         uvicorn.run(app, host=args.host, port=args.port)
         return 0
     return 2
+
+
+def _list_page(args: argparse.Namespace, store: Any) -> int:
+    """一覧ページから文書の候補を拾う。モデルは呼ばず、一覧に足さない（了承は /v1/sources/collected）。"""
+    from . import references as references_module
+    from .collect import CollectError
+    from .listing import ListRequest, list_documents
+
+    catalog = store.catalog()
+
+    def load() -> list:
+        return references_module.mark_listed(
+            references_module.extract(corpus_module.load_chunks(store)), catalog
+        )
+
+    try:
+        result = list_documents(
+            ListRequest(page_url=args.page_url, traits=args.trait), catalog, corpus_module.fetch_url, load
+        )
+    except (CollectError, OSError) as error:
+        print(f"一覧ページから拾えません: {error}"[:500], file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    print(
+        f"{result['publisher']}の一覧ページから {len(result['candidates'])}件（除いたもの {result['excluded']}）"
+    )
+    for c in result["candidates"]:
+        mark = "推定" if c["title_from"] == "preceding_text" else "リンク"
+        ref = f" ／参照あり: {c['referenced_as']}" if c["referenced_as"] else ""
+        print(f"- [{c['status']}] {c['title']}（題名: {mark}）{ref}\n  {c['url']}")
+    print(result["limits"])
+    return 0
 
 
 def _references(args: argparse.Namespace, store: Any) -> int:
