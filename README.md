@@ -6,7 +6,7 @@
 2. **対話による試験範囲の決定と結果の説明**：開発者の不安から、domaidの「確かめる部分」の下書きを作る。domaidの試験結果を受け取り、domaidが観測したこと・未確認のことを分けて説明する。
 3. **コードをたどった懸念**：対象の操作（例：会員の新規登録）を出発点に、domaidが固定したコミットから返す検索の結果と読み取った範囲を使って、処理の推定と懸念を、根拠の行と確かめ方つきで返す。検索と読み取りの往復はdomaidが回す（`POST /v1/investigate`）。
 
-4. **分野の推定と文書の収集**：リポジトリの説明・パス・依存関係の定義から特徴（扱うデータなど）を推定し（`POST /v1/profile`。`use_model` でモデルにも推定させ、根拠の行をサーバーが確かめる）、一覧に文書がない特徴と、取り込んだ文書が参照している文書の名前（`references`）について、モデルにWeb検索で公開ガイドラインの候補を挙げさせる（`POST /v1/sources/propose`。Claude のときだけ）。サーバーが候補を取得して確かめ、人が了承したものだけを一覧に足して取り込む（`POST /v1/sources/collected`）。
+4. **分野の推定と文書の収集**：リポジトリの説明・パス・依存関係の定義から特徴（扱うデータなど）を推定し（`POST /v1/profile`。`use_model` でモデルにも推定させ、根拠の行をサーバーが確かめる）、一覧に文書がない特徴と、取り込んだ文書が参照している文書の名前（`references`）について、モデルにWeb検索で公開ガイドラインの候補を挙げさせる（`POST /v1/sources/propose`。Claude のときだけ）。了承済みの発行元の一覧ページにリンクされた文書も候補に出せる（`POST /v1/sources/list`。モデルは呼ばない）。サーバーが候補を取得して確かめ、人が了承したものだけを一覧に足して取り込む（`POST /v1/sources/collected`）。
 
 5. **文書の要求の一覧**：文書ごとの要求の一覧（`corpus/requirements/<文書ID>.json`。要求の文・ページ・観測の種類・観測に必要な故障）を、人がレビューしたデータとして返す（`GET /v1/requirements/{document_id}`）。domaid がこれを読み、要求ごとの確かめ方の区分と文書の地図を作る。返すときはモデルを呼ばない。下書きは `domaid-ai requirements draft <文書ID>` で、取り込んだ断片から AI に作らせる（すべて未確認として書く）。
 
@@ -44,6 +44,7 @@ uv run domaid-ai sources
 uv run domaid-ai ingest --all
 uv run domaid-ai references                 # 取り込んだ文書が参照している文書の名前と、一覧にあるか
 uv run domaid-ai references --resolve-laws  # 一覧に無い法令の候補を e-Gov 法令API で引く（外部へ接続する）
+uv run domaid-ai list-page <一覧ページのURL> [--trait <特徴>]  # 了承済みの発行元の一覧ページから文書の候補を拾う（一覧ページだけを取得する）
 ```
 
 ### 保存先

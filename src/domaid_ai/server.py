@@ -29,6 +29,7 @@ from .discover import (
 )
 from .flow import AskRequest, FlowError, PlanRequest, ask, plan
 from .investigate import InvestigateError, InvestigateRequest, investigate
+from .listing import ListRequest, list_documents
 from .llm import Model, ModelError
 from .profile import ProfileRequest, profile
 from .scan import ScanError, ScanRequest, scan, unknown_traits
@@ -192,6 +193,19 @@ def create_app(
             raise HTTPException(status_code=422, detail=str(error)) from error
         except ModelError as error:
             raise model_failure(error) from error
+
+    @app.post("/v1/sources/list", dependencies=[Depends(authorized)])
+    def list_endpoint(body: ListRequest):
+        # 了承済みの発行元の一覧ページから文書の候補を拾う。モデルは呼ばず、文書も取得しない。
+        catalog = store.catalog()
+        try:
+            return list_documents(body, catalog, fetch, lambda: _references_of(store, catalog))
+        except CollectError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except OSError as error:
+            raise HTTPException(
+                status_code=502, detail=f"一覧ページを取得できません: {error}"[:500]
+            ) from error
 
     @app.post("/v1/sources/collected", dependencies=[Depends(authorized)])
     def approve_endpoint(body: ApproveRequest):
