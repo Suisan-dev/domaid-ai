@@ -38,6 +38,13 @@ from .usage import BudgetExceeded, MeteredModel
 MAX_BODY = 1024 * 1024
 
 
+def _references_of(store: Store, catalog) -> list:
+    """取り込んだ断片から、参照されている文書の名前を拾い直す（モデルも法令API も呼ばない）。"""
+    from . import references as references_module
+
+    return references_module.mark_listed(references_module.extract(corpus_module.load_chunks(store)), catalog)
+
+
 def model_failure(error: Exception) -> HTTPException:
     """処理の失敗を応答にする。月の上限で呼ばなかったときは 429、そのほかの失敗は 502。"""
     if isinstance(error, BudgetExceeded):
@@ -179,7 +186,8 @@ def create_app(
     @app.post("/v1/sources/propose", dependencies=[Depends(authorized)])
     def propose_endpoint(body: ProposeRequest, model: Model = Depends(require_model)):
         try:
-            return propose(body, store.catalog(), model, fetch)
+            catalog = store.catalog()
+            return propose(body, catalog, model, fetch, lambda: _references_of(store, catalog))
         except CollectError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
         except ModelError as error:

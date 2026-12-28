@@ -298,3 +298,188 @@ def test_publishers_are_checked_against_traits_and_general_ones_apply_everywhere
     for host in ("https://go.jp", "GO.JP", "localhost", "127.0.0.1", "xn--example.jp"):
         with pytest.raises(ValueError):
             corpus_module.Publisher(host=host, name="a")
+
+
+# ---- 参照された文書（取り込んだ文書が名前を挙げている文書）を収集の候補にする ----
+
+CITING = """# 合成の安全管理ガイド（試験用）
+
+詳しくは「架空の記録保存手引き（第2版）」（以下「記録手引き」という。）と「架空保護に関する指針（外部提供編）」を参照する。
+
+「架空情報の保護に関する法律」を守る。「合成の安全管理ガイド」の別紙も見る。記録手引きの第3章に従う。
+"""
+REF_URL = "https://www.example.go.jp/docs/records.md"
+OTHER_URL = "https://www.example.go.jp/docs/other.md"
+REF_DOC = "# 架空の記録保存手引き 第2版（試験用）\n\n記録は5年保存する。\n"
+OTHER_DOC = "# 架空の別の手引き（試験用）\n\n記録は消さない。\n"
+EDITION_URL = "https://www.example.go.jp/docs/outside.md"
+GENERAL_URL = "https://www.example.go.jp/docs/general.md"
+
+
+@pytest.fixture
+def citing(allowed, tmp_path):
+    source = tmp_path / "citing.md"
+    source.write_text(CITING, encoding="utf-8")
+    corpus_module.ingest(allowed, "synthetic-main", source)
+    return allowed
+
+
+def load_references(path):
+    from domaid_ai import references
+
+    catalog = corpus_module.load_catalog(path)
+    return lambda: references.mark_listed(references.extract(corpus_module.load_chunks(path)), catalog)
+
+
+def test_a_referenced_document_is_searched_by_name_and_checked_against_that_name(citing):
+    model = FakeModel(
+        {
+            "candidates": [
+                candidate(url=REF_URL, title="架空の記録保存手引き", target="reference:1"),
+                # モデルが別の文書を、参照された名前で挙げても、本文の冒頭に参照された名前が無ければ通らない。
+                candidate(url=OTHER_URL, title="架空の記録保存手引き", target="reference:1"),
+                # 参照している文書の条件（health_data）で許していない発行元は取得しない。
+                candidate(url=INDUSTRY, title="架空の記録保存手引き", target="reference:1"),
+            ],
+            "not_found": [],
+        }
+    )
+    fetch = Fetch({REF_URL: REF_DOC.encode(), OTHER_URL: OTHER_DOC.encode()})
+    result = propose(
+        ProposeRequest(references=["記録手引き"]),
+        corpus_module.load_catalog(citing),
+        model,
+        fetch,
+        load_references(citing),
+    )
+    [target] = model.calls[0]["payload"]["targets"]
+    assert target["id"] == "reference:1" and target["label"].startswith("架空の記録保存手引き")
+    assert target["aliases"] == ["記録手引き"] and target["cited_by"] == ["synthetic-main"]
+    assert target["traits"] == ["health_data"] and {p["host"] for p in target["publishers"]} == {"go.jp"}
+    assert model.calls[0]["web_search"].allowed_domains == ("go.jp",)
+    assert [c["check"]["status"] for c in result["candidates"]] == ["verified", "rejected", "rejected"]
+    assert "題名の語" in result["candidates"][1]["check"]["reasons"][0]
+    assert "許した発行元にない" in result["candidates"][2]["check"]["reasons"][0]
+    first = result["candidates"][0]
+    assert first["reference"]["cited_by"] == ["synthetic-main"] and first["suggested_traits"] == [
+        "health_data"
+    ]
+    assert INDUSTRY not in fetch.urls
+    # 挙がった文書は候補のまま。一覧には足していない。
+    assert not any(s.origin == "collected" for s in corpus_module.load_catalog(citing).sources)
+
+
+def test_a_different_edition_of_a_referenced_document_does_not_pass(citing):
+    model = FakeModel(
+        {
+            "candidates": [
+                candidate(url=GENERAL_URL, title="架空保護に関する指針（通則編）", target="reference:1"),
+                candidate(url=EDITION_URL, title="架空保護に関する指針（外部提供編）", target="reference:1"),
+            ],
+            "not_found": [],
+        }
+    )
+    fetch = Fetch(
+        {
+            GENERAL_URL: "# 架空保護に関する指針（通則編）\n\n本文。\n".encode(),
+            EDITION_URL: "# 架空保護に関する指針（外部提供編）\n\n本文。\n".encode(),
+        }
+    )
+    result = propose(
+        ProposeRequest(references=["架空保護に関する指針(外部提供編)"]),
+        corpus_module.load_catalog(citing),
+        model,
+        fetch,
+        load_references(citing),
+    )
+    assert [(c["url"], c["check"]["status"]) for c in result["candidates"]] == [
+        (GENERAL_URL, "rejected"),
+        (EDITION_URL, "verified"),
+    ]
+    # 了承のときも、分冊の名前を確かめ直す。
+    body = {
+        "url": GENERAL_URL,
+        "title": "架空保護に関する指針（外部提供編）",
+        "publisher": "架空の省",
+        "traits": ["health_data"],
+        "approved_by": "試験者",
+    }
+    with pytest.raises(CollectError):
+        approve(ApproveRequest(**body), citing, fetch)
+    assert approve(ApproveRequest(**{**body, "url": EDITION_URL}), citing, fetch)["status"] == "added"
+
+
+def test_names_not_referenced_listed_documents_and_laws_are_not_searched(citing):
+    catalog = corpus_module.load_catalog(citing)
+    with pytest.raises(CollectError):
+        # 取り込んだ文書が挙げていない名前は、利用者が書いても探さない。
+        propose(
+            ProposeRequest(references=["実在しない架空の基準"]),
+            catalog,
+            FakeModel(),
+            Fetch(),
+            load_references(citing),
+        )
+    model = FakeModel()
+    result = propose(
+        ProposeRequest(references=["合成の安全管理ガイド", "架空情報の保護に関する法律"]),
+        catalog,
+        model,
+        Fetch(),
+        load_references(citing),
+    )
+    assert model.calls == [] and result["candidates"] == []
+    assert [(s["reason"], s.get("source_ids")) for s in result["skipped"]] == [
+        ("already_listed", ["synthetic"]),
+        ("law", None),
+    ]
+
+
+def test_http_route_accepts_referenced_names(citing):
+    model = FakeModel(
+        {
+            "candidates": [candidate(url=REF_URL, title="架空の記録保存手引き", target="reference:1")],
+            "not_found": [],
+        }
+    )
+    c = TestClient(
+        create_app(token=TOKEN, corpus=citing, model=model, fetch=Fetch({REF_URL: REF_DOC.encode()}))
+    )
+    h = {"X-Domaid-AI-Token": TOKEN}
+    r = c.post("/v1/sources/propose", headers=h, json={"references": ["架空の記録保存手引き"]})
+    assert r.status_code == 200 and r.json()["candidates"][0]["check"]["status"] == "verified"
+    assert (
+        c.post("/v1/sources/propose", headers=h, json={"references": ["実在しない架空の基準"]}).status_code
+        == 422
+    )
+    assert c.post("/v1/sources/propose", headers=h, json={"references": [""]}).status_code == 422
+
+
+def test_an_exact_title_wins_over_an_alias_and_an_ambiguous_alias_is_refused(citing):
+    from domaid_ai import references
+    from domaid_ai.corpus import Chunk
+
+    def chunk(text, document_id):
+        return Chunk(f"{document_id}:p1:0", "synthetic", document_id, "1", text)
+
+    found = references.extract(
+        [
+            chunk(
+                "「合成の情報システムの運用に関するガイドライン」（以下「運用ガイドライン」という。）に従う。",
+                "synthetic-main",
+            ),
+            chunk("「合成の情報システムの運用に関するガイドライン」を参照する。", "synthetic-main"),
+            # 別の文書では、同じ呼び方が別の文書を指す。
+            chunk("「運用ガイドライン」を参照する。", "synthetic-other"),
+            chunk("「合成の保守の運用に関する基準」（以下「保守基準」という。）に従う。", "synthetic-a"),
+            chunk("「合成の点検の運用に関する基準」（以下「保守基準」という。）に従う。", "synthetic-b"),
+        ]
+    )
+    catalog = corpus_module.load_catalog(citing)
+    model = FakeModel({"candidates": [], "not_found": []})
+    propose(ProposeRequest(references=["運用ガイドライン"]), catalog, model, Fetch(), lambda: found)
+    [target] = model.calls[0]["payload"]["targets"]
+    # 題名どおりの参照を選ぶ（通称として定めた長い題名の文書ではない）。
+    assert target["label"] == "運用ガイドライン" and target["cited_by"] == ["synthetic-other"]
+    with pytest.raises(CollectError, match="2つ以上"):
+        propose(ProposeRequest(references=["保守基準"]), catalog, FakeModel(), Fetch(), lambda: found)
