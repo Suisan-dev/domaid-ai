@@ -172,11 +172,22 @@ def targets(
 
 
 def _find_reference(name: str, found: list[Reference]) -> Reference | None:
+    """名前に当たる参照。題名の一致を先に見て、題名に無ければ別の書き方（通称）で見る。
+
+    通称は文書ごとに定めるので、同じ通称が別の参照の題名や、2つ以上の参照の通称になりうる。
+    通称だけで2つ以上に当たるときは、どれか1つを選ばずに断る。
+    """
     key = references_module.key_of(name)
     for reference in found:
-        if key == reference.key or key in {references_module.key_of(a) for a in reference.aliases}:
+        if key == reference.key:
             return reference
-    return None
+    by_alias = [r for r in found if key in {references_module.key_of(a) for a in r.aliases}]
+    if len(by_alias) > 1:
+        titles = "、".join(r.title[:60] for r in by_alias[:3])
+        raise CollectError(
+            f"別の書き方が2つ以上の参照に当たります。題名で指定してください: {name[:100]}（{titles}）"
+        )
+    return by_alias[0] if by_alias else None
 
 
 def _reference_targets(

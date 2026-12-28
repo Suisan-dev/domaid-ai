@@ -453,3 +453,33 @@ def test_http_route_accepts_referenced_names(citing):
         == 422
     )
     assert c.post("/v1/sources/propose", headers=h, json={"references": [""]}).status_code == 422
+
+
+def test_an_exact_title_wins_over_an_alias_and_an_ambiguous_alias_is_refused(citing):
+    from domaid_ai import references
+    from domaid_ai.corpus import Chunk
+
+    def chunk(text, document_id):
+        return Chunk(f"{document_id}:p1:0", "synthetic", document_id, "1", text)
+
+    found = references.extract(
+        [
+            chunk(
+                "「合成の情報システムの運用に関するガイドライン」（以下「運用ガイドライン」という。）に従う。",
+                "synthetic-main",
+            ),
+            chunk("「合成の情報システムの運用に関するガイドライン」を参照する。", "synthetic-main"),
+            # 別の文書では、同じ呼び方が別の文書を指す。
+            chunk("「運用ガイドライン」を参照する。", "synthetic-other"),
+            chunk("「合成の保守の運用に関する基準」（以下「保守基準」という。）に従う。", "synthetic-a"),
+            chunk("「合成の点検の運用に関する基準」（以下「保守基準」という。）に従う。", "synthetic-b"),
+        ]
+    )
+    catalog = corpus_module.load_catalog(citing)
+    model = FakeModel({"candidates": [], "not_found": []})
+    propose(ProposeRequest(references=["運用ガイドライン"]), catalog, model, Fetch(), lambda: found)
+    [target] = model.calls[0]["payload"]["targets"]
+    # 題名どおりの参照を選ぶ（通称として定めた長い題名の文書ではない）。
+    assert target["label"] == "運用ガイドライン" and target["cited_by"] == ["synthetic-other"]
+    with pytest.raises(CollectError, match="2つ以上"):
+        propose(ProposeRequest(references=["保守基準"]), catalog, FakeModel(), Fetch(), lambda: found)
