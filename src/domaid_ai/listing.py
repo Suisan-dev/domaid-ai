@@ -50,7 +50,7 @@ _GENERIC = re.compile(
 _EXCLUDED = ("新旧対照表", "追加・更新")
 _ANCHOR = re.compile(r"""(?is)<a\b[^>]*?href\s*=\s*["']([^"'#][^"']*)["'][^>]*>(.*?)</a>""")
 _TAG = re.compile(r"(?s)<[^>]+>")
-_DROP = re.compile(r"(?is)<(script|style|noscript)\b.*?</\1>")
+_DROP = re.compile(r"(?is)<!--.*?-->|<(script|style|noscript)\b.*?</\1>")
 LIMITS = (
     "一覧ページにリンクされた文書の候補で、文書そのものは取得していない（unchecked）。題名はリンクの文字か、"
     "その前にある文字のまとまり（推定）から取った。人が選んだ文書を了承するとき、サーバーが取得し直して題名を確かめる。"
@@ -96,8 +96,16 @@ def links_of(page_url: str, raw: str) -> list[dict[str, str]]:
     raw = _DROP.sub(" ", raw)
     out: list[dict[str, str]] = []
     for match in _ANCHOR.finditer(raw):
-        url = urljoin(page_url, html.unescape(match.group(1).strip()))
-        if not DOCUMENT_PATH.search(urlsplit(url).path):
+        try:
+            url = urljoin(page_url, html.unescape(match.group(1).strip()))
+            path = urlsplit(url).path
+        except ValueError:
+            # 壊れた URL（「https://[invalid/x.pdf」など）は、そのリンクだけ飛ばす。
+            out.append(
+                {"url": match.group(1)[:300], "title": "", "title_from": "", "excluded": "invalid_url"}
+            )
+            continue
+        if not DOCUMENT_PATH.search(path):
             continue
         label = _clean(_text(match.group(2)))
         if any(word in label for word in _EXCLUDED):
@@ -125,14 +133,18 @@ def _decode(data: bytes) -> str:
 
 
 def _match_reference(title: str, found: list[Reference]) -> str | None:
-    """題名が、取り込んだ文書の参照（一覧に無いもの）の題名か別の書き方と同じなら、その参照の題名。"""
+    """題名が、取り込んだ文書の参照（一覧に無いもの）の題名か別の書き方と同じなら、その参照の題名。
+
+    題名の一致を先に見る。別の書き方（通称）は文書ごとに定めるので、通称だけで2つ以上の参照に当たるときは添えない。
+    """
     key = references_module.key_of(title)
-    for reference in found:
-        if reference.listed_source_id:
-            continue
-        if key == reference.key or key in {references_module.key_of(a) for a in reference.aliases}:
-            return reference.title
-    return None
+    exact = next((r for r in found if r.key == key), None)
+    if exact is not None:
+        return None if exact.listed_source_id else exact.title
+    by_alias = [r for r in found if key in {references_module.key_of(a) for a in r.aliases}]
+    if len(by_alias) != 1 or by_alias[0].listed_source_id:
+        return None
+    return by_alias[0].title
 
 
 def list_documents(

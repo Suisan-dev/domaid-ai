@@ -171,3 +171,28 @@ def test_http_route(listed):
     missing = "https://www.example.go.jp/missing.html"
     assert c.post("/v1/sources/list", headers=h, json={"page_url": missing}).status_code == 502
     assert c.post("/v1/sources/list", json={"page_url": PAGE}).status_code in (401, 403)
+
+
+def test_comments_and_malformed_links_are_skipped_without_stopping():
+    raw = (
+        '<!-- <a href="/withdrawn.pdf">廃止した架空の手引き</a> -->'
+        '<a href="https://[invalid/x.pdf">壊れたリンクの文書</a>'
+        '<a href="/current.pdf">架空の現行の手引き</a>'
+    )
+    links = links_of("https://www.example.go.jp/", raw)
+    assert [link.get("excluded") for link in links] == ["invalid_url", None]
+    assert links[1]["url"] == "https://www.example.go.jp/current.pdf"
+
+
+def test_referenced_as_prefers_an_exact_title_and_skips_an_ambiguous_alias():
+    from domaid_ai.listing import _match_reference
+    from domaid_ai.references import Reference
+
+    found = [
+        Reference("合成の運用に関する長い名前のガイドライン", "guideline", aliases=["運用ガイドライン"]),
+        Reference("運用ガイドライン", "guideline"),
+        Reference("合成の保守の運用に関する基準", "guideline", aliases=["保守基準"]),
+        Reference("合成の点検の運用に関する基準", "guideline", aliases=["保守基準"]),
+    ]
+    assert _match_reference("運用ガイドライン", found) == "運用ガイドライン"
+    assert _match_reference("保守基準", found) is None
