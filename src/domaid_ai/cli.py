@@ -44,7 +44,12 @@ def main(argv: list[str] | None = None) -> int:
     listing = sub.add_parser(
         "list-page", help="了承済みの発行元の一覧ページから文書の候補を拾う（一覧ページだけを取得する）"
     )
-    listing.add_argument("page_url")
+    listing.add_argument("page_url", nargs="?")
+    listing.add_argument(
+        "--all",
+        action="store_true",
+        help="読む一覧ページの一覧（corpus/list_pages.json）をすべて読み、発行元ごとに参照と照らし合わせる",
+    )
     listing.add_argument("--trait", action="append", default=[], help="条件にする特徴の id（繰り返せる）")
     listing.add_argument("--json", action="store_true", help="JSON で出す")
     serve = sub.add_parser("serve", help="HTTP APIを起動する")
@@ -157,18 +162,28 @@ def _list_page(args: argparse.Namespace, store: Any) -> int:
     """一覧ページから文書の候補を拾う。モデルは呼ばず、一覧に足さない（了承は /v1/sources/collected）。"""
     from . import references as references_module
     from .collect import CollectError
-    from .listing import ListRequest, list_documents
+    from .listing import ListRequest, fetch_listing_page, list_documents
 
     catalog = store.catalog()
+    cache: list = []
 
     def load() -> list:
-        return references_module.mark_listed(
-            references_module.extract(corpus_module.load_chunks(store)), catalog
-        )
+        if not cache:
+            cache.append(
+                references_module.mark_listed(
+                    references_module.extract(corpus_module.load_chunks(store)), catalog
+                )
+            )
+        return cache[0]
 
+    if args.all:
+        return _list_all_pages(args, catalog, load)
+    if not args.page_url:
+        print("一覧ページの URL か --all を指定してください", file=sys.stderr)
+        return 2
     try:
         result = list_documents(
-            ListRequest(page_url=args.page_url, traits=args.trait), catalog, corpus_module.fetch_url, load
+            ListRequest(page_url=args.page_url, traits=args.trait), catalog, fetch_listing_page, load
         )
     except (CollectError, OSError) as error:
         print(f"一覧ページから拾えません: {error}"[:500], file=sys.stderr)
@@ -184,6 +199,63 @@ def _list_page(args: argparse.Namespace, store: Any) -> int:
         ref = f" ／参照あり: {c['referenced_as']}" if c["referenced_as"] else ""
         print(f"- [{c['status']}] {c['title']}（題名: {mark}）{ref}\n  {c['url']}")
     print(result["limits"])
+    return 0
+
+
+def _list_all_pages(args: argparse.Namespace, catalog: Any, load: Any) -> int:
+    """読む一覧ページをすべて読み、発行元ごとに参照と照らし合わせる。読めないページは理由を出して続ける。"""
+    from .collect import CollectError
+    from .listing import (
+        OVERLAP_LIMITS,
+        ListRequest,
+        fetch_listing_page,
+        list_documents,
+        load_list_pages,
+        overlap_by_issuer,
+    )
+
+    try:
+        pages = load_list_pages(corpus_dir(), catalog)
+    except ValueError as error:
+        print(str(error)[:500], file=sys.stderr)
+        return 2
+    if not pages:
+        print("読む一覧ページがありません（corpus/list_pages.json）", file=sys.stderr)
+        return 2
+    results: dict[str, dict] = {}
+    for page in pages:
+        try:
+            results[page.url] = list_documents(
+                ListRequest(page_url=page.url, traits=page.traits), catalog, fetch_listing_page, load
+            )
+        except (CollectError, OSError) as error:
+            results[page.url] = {"error": str(error)[:300]}
+    overlap = overlap_by_issuer(pages, results, load())
+    if args.json:
+        pages_out = [{"url": p.url, "label": p.label, "issuer": p.issuer, **results[p.url]} for p in pages]
+        print(
+            json.dumps(
+                {"limits": OVERLAP_LIMITS, "pages": pages_out, "by_issuer": overlap},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+    for page in pages:
+        result = results[page.url]
+        if "error" in result:
+            print(f"- {page.label}（{page.issuer}）: 読めません: {result['error']}")
+            continue
+        referenced = sum(1 for c in result["candidates"] if c["referenced_as"])
+        print(
+            f"- {page.label}（{page.issuer}）: {len(result['candidates'])}件、参照と同じ題名 {referenced}件"
+        )
+    for row in overlap:
+        print(
+            f"{row['issuer']}: 参照の前後にこの発行元が書かれた参照 {row['attributed']}件、"
+            f"一覧ページに載っていた参照 {row['on_pages']}件、両方 {len(row['both'])}件"
+        )
+    print(OVERLAP_LIMITS)
     return 0
 
 

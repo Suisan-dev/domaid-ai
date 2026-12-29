@@ -349,3 +349,36 @@ def test_merging_by_official_title_keeps_aliases_and_the_catalog_match():
     assert merged[0].listed_source_id == "synthetic"
     assert sorted(merged[0].aliases) == ["平成十五年法律第五十七号", "情報保護法"]
     assert {(c.document_id, c.page) for c in merged[0].citations} == {("a", "1"), ("b", "2")}
+
+
+def test_issuers_written_next_to_a_reference_are_recorded_as_estimates():
+    found = references.extract(
+        [
+            chunk(
+                "「架空の記録保存手引き」（架空総務省・架空経済産業省。以下「記録手引き」という。）を参照する。",
+                "1",
+            ),
+            chunk(
+                "架空機構及び架空情報処理推進機構において策定している「架空の記録保存手引き」に従う。", "2"
+            ),
+            chunk(
+                "「架空の点検指針」（令和9年2月架空医学会）と「架空の暗号設定ガイドライン」(XYZ)を見る。", "3"
+            ),
+            chunk("委託先事業者が架空総務省の定める「架空の委託基準」による。", "4"),
+            chunk("詳しくは「架空の何もない基準」を見る。", "5"),
+        ]
+    )
+    by_title = {r.title: r for r in found}
+    assert by_title["架空の記録保存手引き"].issuers == {
+        "架空総務省": {"after": 1},
+        "架空経済産業省": {"after": 1},
+        "架空機構": {"before": 1},
+        "架空情報処理推進機構": {"before": 1},
+    }
+    # 日付の後ろの名前、括弧の中の略称。
+    assert by_title["架空の点検指針"].issuers == {"架空医学会": {"after": 1}}
+    assert by_title["架空の暗号設定ガイドライン"].issuers == {"XYZ": {"after": 1}}
+    # 助詞で区切り、組織名だけを残す。
+    assert by_title["架空の委託基準"].issuers == {"架空総務省": {"before": 1}}
+    assert by_title["架空の何もない基準"].issuers == {}
+    assert references.report(found)["references"][0]["issuers"][0]["name"]

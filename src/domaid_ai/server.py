@@ -29,7 +29,7 @@ from .discover import (
 )
 from .flow import AskRequest, FlowError, PlanRequest, ask, plan
 from .investigate import InvestigateError, InvestigateRequest, investigate
-from .listing import ListRequest, list_documents
+from .listing import FetchListing, ListRequest, fetch_listing_page, list_documents
 from .llm import Model, ModelError
 from .profile import ProfileRequest, profile
 from .scan import ScanError, ScanRequest, scan, unknown_traits
@@ -103,6 +103,8 @@ def create_app(
     model_note: str = "",
     fetch: Callable[[str], bytes] = corpus_module.fetch_url,
     fetch_page: discover_module.FetchPage = discover_module.fetch_page,
+    # 一覧ページの取得（同じホストの中のリダイレクトを追う）。渡さなければ、fetch を渡したときはそれで取得する（試験用）。
+    fetch_listing: FetchListing | None = None,
     discover_limits: tuple[int, int] = (discover_module.MAX_ROUNDS, discover_module.MAX_TOKENS),
 ) -> FastAPI:
     if len(token) < 16:
@@ -110,6 +112,10 @@ def create_app(
     app = FastAPI(title="domaid-ai", docs_url=None, redoc_url=None, openapi_url=None)
     # 一覧と断片の保存先。ディレクトリを渡したときはファイル（手元で1つのプロセスから使う）。
     store = store_of(corpus) if corpus is not None else None
+    if fetch_listing is None:
+        fetch_listing = (
+            fetch_listing_page if fetch is corpus_module.fetch_url else (lambda url: (url, fetch(url)))
+        )
 
     app.add_middleware(BodyLimit)
 
@@ -199,7 +205,7 @@ def create_app(
         # 了承済みの発行元の一覧ページから文書の候補を拾う。モデルは呼ばず、文書も取得しない。
         catalog = store.catalog()
         try:
-            return list_documents(body, catalog, fetch, lambda: _references_of(store, catalog))
+            return list_documents(body, catalog, fetch_listing, lambda: _references_of(store, catalog))
         except CollectError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
         except OSError as error:

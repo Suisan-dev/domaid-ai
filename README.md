@@ -45,6 +45,7 @@ uv run domaid-ai ingest --all
 uv run domaid-ai references                 # 取り込んだ文書が参照している文書の名前と、一覧にあるか
 uv run domaid-ai references --resolve-laws  # 一覧に無い法令の候補を e-Gov 法令API で引く（外部へ接続する）
 uv run domaid-ai list-page <一覧ページのURL> [--trait <特徴>]  # 了承済みの発行元の一覧ページから文書の候補を拾う（一覧ページだけを取得する）
+uv run domaid-ai list-page --all  # corpus/list_pages.json のページをすべて読み、発行元ごとに参照と照らし合わせる
 ```
 
 ### 保存先

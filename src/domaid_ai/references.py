@@ -112,6 +112,8 @@ class Reference:
     law: dict[str, Any] | None = None
     # 法令API で引いたが結びつけなかった理由（not_found・ambiguous・error）。
     law_note: str | None = None
+    # 参照の前後の文に書かれた発行元の名前（推定）。名前ごとに、書かれていた場所（after・before）と回数。
+    issuers: dict[str, dict[str, int]] = field(default_factory=dict)
 
     @property
     def key(self) -> str:
@@ -126,7 +128,16 @@ class Reference:
             "listed_source_id": self.listed_source_id,
             "law": self.law,
             "law_note": self.law_note,
+            "issuers": [
+                {"name": name, "after": where.get("after", 0), "before": where.get("before", 0)}
+                for name, where in sorted(self.issuers.items(), key=lambda x: -sum(x[1].values()))
+            ],
         }
+
+    def add_issuers(self, names: Iterable[tuple[str, str]]) -> None:
+        for name, where in names:
+            counts = self.issuers.setdefault(name, {})
+            counts[where] = counts.get(where, 0) + 1
 
 
 # 題名の後ろの「（通則編）」「（システム運用編）」は、版や日付と違い、別の文書（分冊）を表す。
@@ -241,6 +252,61 @@ def _aliases(text: str) -> dict[str, tuple[str, str]]:
     return found
 
 
+# 発行元の名前。組織を表す語で終わる、区切りを含まない語（「厚生労働省」「日本医学会」「独立行政法人情報処理推進機構」）。
+_ORG_ENDINGS = (
+    "省|庁|内閣府|委員会|機構|学会|協会|連合会|協議会|センター|研究所|審議会|会議|本部|"
+    "フォーラム|Forum|Agency|Institute|Commission"
+)
+_ORG = re.compile(rf"[^\s0-9、。,，・()（）「」『』\[\]:：;；\-‐－―/／]{{1,30}}(?:{_ORG_ENDINGS})")
+_ACRONYM = re.compile(r"^[(（]\s*([A-Z][A-Za-z]{1,9})\s*[)）]")
+# 数字の直後で切れた名前の頭に残る、日付・版・番号の1文字（「2月日本医学会」の「月」）と元号。
+_ORG_PREFIX = re.compile(r"^(?:日付け|付け|年|月|日|版|号|明治|大正|昭和|平成|令和)")
+# 名前をつなぐ語と助詞で分ける（「…事業者が総務省」の「総務省」だけを残す）。組織名の途中にこれらの字があれば、名前が切れる。
+_ORG_SPLIT = re.compile(r"及び|並びに|又は|および|ならびに|[がはをにでとの等も]")
+_BEFORE_VERB = re.compile(
+    r"(?:が|の|において|にて|により)?(?:策定|作成|公表|定め|発行|示|取りまとめ|とりまとめ|公開|発出)[^「」『』。]{0,8}$"
+)
+_AFTER_WINDOW = 80
+_BEFORE_WINDOW = 50
+
+
+def _org_names(text: str) -> list[str]:
+    names = []
+    for part in _ORG_SPLIT.split(text):
+        for match in _ORG.finditer(part):
+            name = _ORG_PREFIX.sub("", match.group(0))
+            # 「告示」「通知」などの前で区切られた名前（「厚生労働省告示」の「厚生労働省」）だけを残す。
+            if len(name) >= 2 and name not in names and not name.startswith(_SELF):
+                names.append(name)
+    return names
+
+
+def issuers_near(text: str, start: int, end: int) -> list[tuple[str, str]]:
+    """鉤括弧の名前の前後に書かれた発行元の名前（推定）。(名前, 場所) の組を返す。
+
+    後ろ：閉じた鉤括弧のすぐ後ろの括弧の中（「…」（総務省・経済産業省）、「…」（平成23年2月日本医学会））。
+    前：開いた鉤括弧の直前に「…が策定した」「…が公表した」の形で書かれた名前。
+    組織を表す語で終わる語だけを拾い、組織の一覧とは照らし合わせない。
+    """
+    found: list[tuple[str, str]] = []
+    after = text[end : end + _AFTER_WINDOW]
+    acronym = _ACRONYM.match(after)
+    if acronym:
+        found.append((acronym.group(1), "after"))
+    elif after[:1] in "(（":
+        close = re.search(r"[)）]", after)
+        inside = after[1 : close.start()] if close else after[1:]
+        inside = re.split(r"[。]|以下", inside)[0]
+        found += [(name, "after") for name in _org_names(inside)]
+    before = text[max(0, start - _BEFORE_WINDOW) : start]
+    verb = _BEFORE_VERB.search(before)
+    if verb:
+        head = re.split(r"[。、「」『』]", before[: verb.start()])[-1]
+        names = _org_names(head)
+        found += [(name, "before") for name in names]
+    return found
+
+
 def extract(chunks: Iterable[Chunk]) -> list[Reference]:
     """断片から参照されている文書の名前と法令番号を拾う。同じ名前（key_of が同じ）は1つにまとめる。
 
@@ -255,8 +321,16 @@ def extract(chunks: Iterable[Chunk]) -> list[Reference]:
 
     found: dict[str, Reference] = {}
 
-    def cite(key: str, title: str, kind: str, chunk: Chunk, alias: str | None = None) -> None:
+    def cite(
+        key: str,
+        title: str,
+        kind: str,
+        chunk: Chunk,
+        alias: str | None = None,
+        issuers: list[tuple[str, str]] | None = None,
+    ) -> None:
         reference = found.setdefault(key, Reference(title=title, kind=kind))
+        reference.add_issuers(issuers or [])
         citation = Citation(chunk.document_id, chunk.page)
         if citation not in reference.citations:
             reference.citations.append(citation)
@@ -275,15 +349,16 @@ def extract(chunks: Iterable[Chunk]) -> list[Reference]:
             if target and target[0] == "number":
                 cite(_number_key(target[1]), target[1], "law_number", chunk, alias=name)
                 continue
+            near = issuers_near(text, match.start(), match.end())
             if target:
                 # 定義の相手が種類の語で終わらない名前（英語の題名など）でも、通称の種類を使って残す。
                 kind = _kind(target[1]) or _kind(name)
                 if kind:
-                    cite(key_of(target[1]), target[1], kind, chunk, alias=name)
+                    cite(key_of(target[1]), target[1], kind, chunk, alias=name, issuers=near)
                 continue
             kind = _kind(name)
             if kind:
-                cite(key_of(name), name, kind, chunk)
+                cite(key_of(name), name, kind, chunk, issuers=near)
     return sorted(found.values(), key=lambda r: (-len(r.citations), r.title))
 
 
