@@ -59,15 +59,18 @@ LIMITS = (
     "その分野で従うべき文書か、最新の版かは確かめていない。人が了承して取り込むまで照合に使わない。"
 )
 
-# 一覧ページを取得し、（リダイレクトのあとの URL、本文）を返す。
-FetchListing = Callable[[str], tuple[str, bytes]]
+# 一覧ページを取得し、（リダイレクトのあとの URL、本文）を返す。2つめの引数は、取得してよい URL かを答える関数で、
+# リダイレクトの移動先も、取得する前にこれで確かめる。
+FetchListing = Callable[[str, Callable[[str], bool]], tuple[str, bytes]]
 MAX_HOPS = 3
 
 
-def fetch_listing_page(url: str) -> tuple[str, bytes]:
+def fetch_listing_page(url: str, allowed: Callable[[str], bool] = lambda _: True) -> tuple[str, bytes]:
     """一覧ページを取得する。リダイレクトは、同じホストか上位・下位のホストへの https の移動だけ、3回まで追う。
 
     省庁のページは、末尾の / の有無や www の有無で移動することが多い。ほかのホストへの移動は追わない。
+    移動先は、取得する前に allowed で確かめる（許した発行元の上位のホストを経由させない）。
+    通信の失敗は FetchError（OSError）にする。
     """
     import httpx
 
@@ -77,7 +80,12 @@ def fetch_listing_page(url: str) -> tuple[str, bytes]:
     current = url
     with httpx.Client(timeout=60, follow_redirects=False, trust_env=True) as client:
         for _ in range(MAX_HOPS + 1):
-            response = client.get(current)
+            if not allowed(current):
+                raise FetchError(f"{current} は許した発行元のホストではありません")
+            try:
+                response = client.get(current)
+            except httpx.HTTPError as error:
+                raise FetchError(f"{current} を取得できません（{type(error).__name__}）") from error
             if response.status_code in (301, 302, 303, 307, 308):
                 nxt = urljoin(current, response.headers.get("location", ""))
                 if not _same_site(current, nxt):
@@ -197,7 +205,12 @@ def list_documents(
         raise CollectError("一覧ページ: " + "；".join(problems))
     if publisher.fetch == "manual":
         raise CollectError(f"{publisher.name}は自動で取得しない発行元です")
-    page_url, data = fetch(request.page_url)
+
+    def allowed_url(url: str) -> bool:
+        owner, _ = publisher_for(url, catalog, allowed)
+        return owner is not None and owner.fetch != "manual"
+
+    page_url, data = fetch(request.page_url, allowed_url)
     if page_url != request.page_url:
         # リダイレクトの先も、同じ条件で許した発行元のホストに限る。
         moved, problems = publisher_for(page_url, catalog, allowed)
@@ -329,12 +342,19 @@ def overlap_by_issuer(
     for page in pages:
         issuers.setdefault(page.issuer, []).append(page)
     unlisted = [r for r in found if r.kind == "guideline" and not r.listed_source_id]
+    # 一覧ページの照らし合わせも、同じ参照（一覧に無い指針・基準など）に限る。法令の参照は数えない。
+    population = {r.title for r in unlisted}
     out = []
     for issuer, own in issuers.items():
         names = set().union(*(p.names for p in own))
         attributed = {r.title for r in unlisted if names & set(r.issuers)}
         read = [results[p.url] for p in own if "candidates" in results.get(p.url, {})]
-        on_pages = {c["referenced_as"] for result in read for c in result["candidates"] if c["referenced_as"]}
+        on_pages = {
+            c["referenced_as"]
+            for result in read
+            for c in result["candidates"]
+            if c["referenced_as"] in population
+        }
         documents = {
             c["url"] for result in read for c in result["candidates"] if c["status"] != "already_listed"
         }

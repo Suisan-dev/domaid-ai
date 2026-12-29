@@ -114,7 +114,9 @@ def create_app(
     store = store_of(corpus) if corpus is not None else None
     if fetch_listing is None:
         fetch_listing = (
-            fetch_listing_page if fetch is corpus_module.fetch_url else (lambda url: (url, fetch(url)))
+            fetch_listing_page
+            if fetch is corpus_module.fetch_url
+            else (lambda url, allowed: (url, fetch(url)))
         )
 
     app.add_middleware(BodyLimit)

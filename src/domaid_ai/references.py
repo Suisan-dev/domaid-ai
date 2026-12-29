@@ -259,8 +259,10 @@ _ORG_ENDINGS = (
 )
 _ORG = re.compile(rf"[^\s0-9、。,，・()（）「」『』\[\]:：;；\-‐－―/／]{{1,30}}(?:{_ORG_ENDINGS})")
 _ACRONYM = re.compile(r"^[(（]\s*([A-Z][A-Za-z]{1,9})\s*[)）]")
-# 数字の直後で切れた名前の頭に残る、日付・版・番号の1文字（「2月日本医学会」の「月」）と元号。
-_ORG_PREFIX = re.compile(r"^(?:日付け|付け|年|月|日|版|号|明治|大正|昭和|平成|令和)")
+# 数字の直後で切れた名前の頭に残る、日付・版・番号の語（「2月日本医学会」の「月」）。数字の直後のときだけ除く
+# （「日本医学会」の「日」は除かない）。元号は位置によらず除く。
+_AFTER_DIGIT = re.compile(r"^(?:日付け|付け|年|月|日|版|号)")
+_ERA = re.compile(r"^(?:明治|大正|昭和|平成|令和)")
 # 名前をつなぐ語と助詞で分ける（「…事業者が総務省」の「総務省」だけを残す）。組織名の途中にこれらの字があれば、名前が切れる。
 _ORG_SPLIT = re.compile(r"及び|並びに|又は|および|ならびに|[がはをにでとの等も]")
 _BEFORE_VERB = re.compile(
@@ -274,7 +276,9 @@ def _org_names(text: str) -> list[str]:
     names = []
     for part in _ORG_SPLIT.split(text):
         for match in _ORG.finditer(part):
-            name = _ORG_PREFIX.sub("", match.group(0))
+            name = _ERA.sub("", match.group(0))
+            if match.start() > 0 and (part[match.start() - 1].isdigit() or part[match.start() - 1] == "元"):
+                name = _AFTER_DIGIT.sub("", name)
             # 「告示」「通知」などの前で区切られた名前（「厚生労働省告示」の「厚生労働省」）だけを残す。
             if len(name) >= 2 and name not in names and not name.startswith(_SELF):
                 names.append(name)

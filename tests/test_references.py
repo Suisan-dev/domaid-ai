@@ -381,4 +381,17 @@ def test_issuers_written_next_to_a_reference_are_recorded_as_estimates():
     # 助詞で区切り、組織名だけを残す。
     assert by_title["架空の委託基準"].issuers == {"架空総務省": {"before": 1}}
     assert by_title["架空の何もない基準"].issuers == {}
+    # 日付の後ろでない「日本」は残す。
+    found = references.extract(
+        [
+            chunk(
+                "「架空の検査指針」（日本架空医学会）と、日本架空病院協会が策定した「架空の運用基準」を見る。",
+                "6",
+            )
+        ]
+    )
+    assert {r.title: list(r.issuers) for r in found} == {
+        "架空の検査指針": ["日本架空医学会"],
+        "架空の運用基準": ["日本架空病院協会"],
+    }
     assert references.report(found)["references"][0]["issuers"][0]["name"]

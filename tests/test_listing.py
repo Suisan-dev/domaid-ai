@@ -48,8 +48,9 @@ class Fetch:
             raise OSError(f"{url} を取得できません（HTTP 404）")
         return self.pages[url]
 
-    def listing(self, url):
+    def listing(self, url, allowed):
         """一覧ページの取得（リダイレクトのあとの URL と本文）。"""
+        assert allowed(url)
         return url, self(url)
 
 
@@ -205,14 +206,16 @@ def test_referenced_as_prefers_an_exact_title_and_skips_an_ambiguous_alias():
 def test_a_redirect_is_followed_only_to_an_allowed_host(listed):
     catalog = corpus_module.load_catalog(listed)
     moved = "https://example.go.jp/guidelines/"
-    result = list_documents(ListRequest(page_url=PAGE), catalog, lambda url: (moved, PAGE_HTML.encode()))
+    result = list_documents(
+        ListRequest(page_url=PAGE), catalog, lambda url, allowed: (moved, PAGE_HTML.encode())
+    )
     # リンクは移動先の URL を基準に解決する。
     assert result["page_url"] == moved and result["candidates"][0]["page_url"] == moved
     with pytest.raises(CollectError):
         list_documents(
             ListRequest(page_url=PAGE),
             catalog,
-            lambda url: ("https://www.card.example.org/", PAGE_HTML.encode()),
+            lambda url, allowed: ("https://www.card.example.org/", PAGE_HTML.encode()),
         )
 
 
@@ -264,6 +267,7 @@ def test_overlap_by_issuer_counts_each_reference_once_and_does_not_estimate():
             "架空の一覧にある基準", "guideline", issuers={"架空省": {"after": 1}}, listed_source_id="x"
         ),
         Reference("架空情報の保護に関する法律", "law_candidate", issuers={"架空省": {"after": 1}}),
+        Reference("架空の一覧にある手引き", "guideline", listed_source_id="y"),
     ]
 
     def result(*titles):
@@ -274,7 +278,14 @@ def test_overlap_by_issuer_counts_each_reference_once_and_does_not_estimate():
         }
 
     results = {
-        PAGE: result("架空の記録保存手引き", "架空の記録保存手引き", None),
+        # 法令と一覧にある文書は、ページに載っていても数えない。
+        PAGE: result(
+            "架空の記録保存手引き",
+            "架空の記録保存手引き",
+            None,
+            "架空情報の保護に関する法律",
+            "架空の一覧にある手引き",
+        ),
         "https://www.example.go.jp/other.html": {"error": "HTTP 404"},
     }
     [row] = overlap_by_issuer(pages, results, found)
@@ -282,3 +293,71 @@ def test_overlap_by_issuer_counts_each_reference_once_and_does_not_estimate():
     assert row["both"] == ["架空の記録保存手引き"]
     assert row["attributed_only"] == ["架空の点検指針"] and row["on_pages_only"] == []
     assert "estimate" not in row
+
+
+def test_each_redirect_target_is_checked_before_it_is_fetched(listed, monkeypatch):
+    import httpx
+
+    from domaid_ai import listing
+
+    requested = []
+
+    def handler(request):
+        requested.append(str(request.url))
+        if request.url.host == "www.example.go.jp":
+            # 許した発行元の上位のホスト（go.jp の外の example.jp）を経由させる。
+            return httpx.Response(302, headers={"location": "https://example.jp/x"})
+        return httpx.Response(200, content=b"<html></html>")
+
+    real = httpx.Client
+
+    def client(*args, **kwargs):
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "Client", client)
+    catalog = corpus_module.load_catalog(listed)
+    with pytest.raises(OSError):
+        # www.example.go.jp と example.jp は同じホストの上位・下位ではないので、移動の前に止まる。
+        list_documents(ListRequest(page_url=PAGE), catalog, listing.fetch_listing_page)
+    assert requested == [PAGE]
+
+    def allowed(url):
+        return "go.jp" in url
+
+    def parent(request):
+        requested.append(str(request.url))
+        if request.url.host == "www.sub.example.go.jp":
+            return httpx.Response(302, headers={"location": "https://example.go.jp/top"})
+        return httpx.Response(200, content=b"ok")
+
+    monkeypatch.setattr(
+        httpx, "Client", lambda *a, **k: real(*a, **{**k, "transport": httpx.MockTransport(parent)})
+    )
+    requested.clear()
+    with pytest.raises(OSError):
+        listing.fetch_listing_page(
+            "https://www.sub.example.go.jp/list", lambda url: "sub.example.go.jp" in url
+        )
+    # 上位のホストへの移動は、許した URL でなければ取得しない。
+    assert requested == ["https://www.sub.example.go.jp/list"]
+    assert (
+        listing.fetch_listing_page("https://www.sub.example.go.jp/list", allowed)[0]
+        == "https://example.go.jp/top"
+    )
+
+
+def test_a_transport_failure_becomes_an_os_error(monkeypatch):
+    import httpx
+
+    from domaid_ai import listing
+
+    def handler(request):
+        raise httpx.ConnectError("refused", request=request)
+
+    real = httpx.Client
+    monkeypatch.setattr(
+        httpx, "Client", lambda *a, **k: real(*a, **{**k, "transport": httpx.MockTransport(handler)})
+    )
+    with pytest.raises(OSError):
+        listing.fetch_listing_page(PAGE)
