@@ -263,10 +263,12 @@ _ACRONYM = re.compile(r"^[(（]\s*([A-Z][A-Za-z]{1,9})\s*[)）]")
 # （「日本医学会」の「日」は除かない）。元号は位置によらず除く。
 _AFTER_DIGIT = re.compile(r"^(?:日付け|付け|年|月|日|版|号)")
 _ERA = re.compile(r"^(?:明治|大正|昭和|平成|令和)")
+_DIGITS = set("0123456789元")
+_KANJI_DATE = re.compile(r"^[元〇一二三四五六七八九十百千]+(?=年|月|日|号)")
 # 名前をつなぐ語と助詞で分ける（「…事業者が総務省」の「総務省」だけを残す）。組織名の途中にこれらの字があれば、名前が切れる。
 _ORG_SPLIT = re.compile(r"及び|並びに|又は|および|ならびに|[がはをにでとの等も]")
 _BEFORE_VERB = re.compile(
-    r"(?:が|の|において|にて|により)?(?:策定|作成|公表|定め|発行|示|取りまとめ|とりまとめ|公開|発出)[^「」『』。]{0,8}$"
+    r"(?:が|の|において|にて|により)?(?:策定|作成|公表|定め|発行|(?<!告)(?<!指)(?<!表)示[しす]|取りまとめ|とりまとめ|公開|発出)[^「」『』。]{0,8}$"
 )
 _AFTER_WINDOW = 80
 _BEFORE_WINDOW = 50
@@ -277,8 +279,11 @@ def _org_names(text: str) -> list[str]:
     for part in _ORG_SPLIT.split(text):
         for match in _ORG.finditer(part):
             name = _ERA.sub("", match.group(0))
-            if match.start() > 0 and (part[match.start() - 1].isdigit() or part[match.start() - 1] == "元"):
-                name = _AFTER_DIGIT.sub("", name)
+            # 漢数字は名前の字に含まれるので、「十七年厚生労働省」のように日付の語の前だけ除く。
+            unkanji = _KANJI_DATE.sub("", name)
+            before = part[: match.start()].rstrip()
+            if unkanji != name or (before and before[-1] in _DIGITS):
+                name = _AFTER_DIGIT.sub("", unkanji)
             # 「告示」「通知」などの前で区切られた名前（「厚生労働省告示」の「厚生労働省」）だけを残す。
             if len(name) >= 2 and name not in names and not name.startswith(_SELF):
                 names.append(name)
@@ -293,7 +298,7 @@ def issuers_near(text: str, start: int, end: int) -> list[tuple[str, str]]:
     組織を表す語で終わる語だけを拾い、組織の一覧とは照らし合わせない。
     """
     found: list[tuple[str, str]] = []
-    after = text[end : end + _AFTER_WINDOW]
+    after = text[end : end + _AFTER_WINDOW].lstrip()
     acronym = _ACRONYM.match(after)
     if acronym:
         found.append((acronym.group(1), "after"))

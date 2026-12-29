@@ -364,6 +364,10 @@ def test_issuers_written_next_to_a_reference_are_recorded_as_estimates():
             chunk(
                 "「架空の点検指針」（令和9年2月架空医学会）と「架空の暗号設定ガイドライン」(XYZ)を見る。", "3"
             ),
+            chunk(
+                "「架空の機器の基準」 （平成十七年架空労働省告示第一号）と「架空の器具の基準」(平成 17 年架空労働省)。",
+                "7",
+            ),
             chunk("委託先事業者が架空総務省の定める「架空の委託基準」による。", "4"),
             chunk("詳しくは「架空の何もない基準」を見る。", "5"),
         ]
@@ -378,6 +382,9 @@ def test_issuers_written_next_to_a_reference_are_recorded_as_estimates():
     # 日付の後ろの名前、括弧の中の略称。
     assert by_title["架空の点検指針"].issuers == {"架空医学会": {"after": 1}}
     assert by_title["架空の暗号設定ガイドライン"].issuers == {"XYZ": {"after": 1}}
+    # 漢数字の日付と、数字の後ろの空白。閉じた鉤括弧と括弧の間の空白。
+    assert by_title["架空の機器の基準"].issuers == {"架空労働省": {"after": 1}}
+    assert by_title["架空の器具の基準"].issuers == {"架空労働省": {"after": 1}}
     # 助詞で区切り、組織名だけを残す。
     assert by_title["架空の委託基準"].issuers == {"架空総務省": {"before": 1}}
     assert by_title["架空の何もない基準"].issuers == {}
