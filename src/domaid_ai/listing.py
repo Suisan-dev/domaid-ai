@@ -17,16 +17,18 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 import unicodedata
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import references as references_module
-from .collect import CollectError, Fetch, LoadReferences, _listed_urls, publisher_for
+from .collect import CollectError, LoadReferences, _listed_urls, publisher_for
 from .corpus import Catalog
 from .references import Reference
 
@@ -57,7 +59,45 @@ LIMITS = (
     "その分野で従うべき文書か、最新の版かは確かめていない。人が了承して取り込むまで照合に使わない。"
 )
 
-FetchPage = Callable[[str], bytes]
+# 一覧ページを取得し、（リダイレクトのあとの URL、本文）を返す。2つめの引数は、取得してよい URL かを答える関数で、
+# リダイレクトの移動先も、取得する前にこれで確かめる。
+FetchListing = Callable[[str, Callable[[str], bool]], tuple[str, bytes]]
+MAX_HOPS = 3
+
+
+def fetch_listing_page(url: str, allowed: Callable[[str], bool] = lambda _: True) -> tuple[str, bytes]:
+    """一覧ページを取得する。リダイレクトは、同じホストか上位・下位のホストへの https の移動だけ、3回まで追う。
+
+    省庁のページは、末尾の / の有無や www の有無で移動することが多い。ほかのホストへの移動は追わない。
+    移動先は、取得する前に allowed で確かめる（許した発行元の上位のホストを経由させない）。
+    通信の失敗は FetchError（OSError）にする。
+    """
+    import httpx
+
+    from .corpus import FetchError
+    from .discover import _same_site
+
+    current = url
+    with httpx.Client(timeout=60, follow_redirects=False, trust_env=True) as client:
+        for _ in range(MAX_HOPS + 1):
+            if not allowed(current):
+                raise FetchError(f"{current} は許した発行元のホストではありません")
+            try:
+                response = client.get(current)
+            except httpx.HTTPError as error:
+                raise FetchError(f"{current} を取得できません（{type(error).__name__}）") from error
+            if response.status_code in (301, 302, 303, 307, 308):
+                nxt = urljoin(current, response.headers.get("location", ""))
+                if not _same_site(current, nxt):
+                    raise FetchError(f"{current} は別のホストへ移動します: {urlsplit(nxt).hostname}")
+                current = nxt
+                continue
+            if response.status_code != 200:
+                raise FetchError(
+                    f"{current} を取得できません（HTTP {response.status_code}）", response.status_code
+                )
+            return current, response.content
+    raise FetchError(f"{url} のリダイレクトが多すぎます")
 
 
 class ListRequest(BaseModel):
@@ -150,7 +190,7 @@ def _match_reference(title: str, found: list[Reference]) -> str | None:
 def list_documents(
     request: ListRequest,
     catalog: Catalog,
-    fetch: Fetch,
+    fetch: FetchListing,
     load_references: LoadReferences | None = None,
 ) -> dict[str, Any]:
     """一覧ページから文書の候補を拾う。文書は取得せず、一覧ページだけを取得する。"""
@@ -165,12 +205,22 @@ def list_documents(
         raise CollectError("一覧ページ: " + "；".join(problems))
     if publisher.fetch == "manual":
         raise CollectError(f"{publisher.name}は自動で取得しない発行元です")
-    data = fetch(request.page_url)
+
+    def allowed_url(url: str) -> bool:
+        owner, _ = publisher_for(url, catalog, allowed)
+        return owner is not None and owner.fetch != "manual"
+
+    page_url, data = fetch(request.page_url, allowed_url)
+    if page_url != request.page_url:
+        # リダイレクトの先も、同じ条件で許した発行元のホストに限る。
+        moved, problems = publisher_for(page_url, catalog, allowed)
+        if moved is None or moved.fetch == "manual":
+            raise CollectError("一覧ページの移動先: " + "；".join(problems or ["自動で取得しない発行元"]))
     if len(data) > MAX_PAGE_BYTES:
         raise CollectError("一覧ページが大きすぎます")
     if data[:5] == b"%PDF-":
         raise CollectError("一覧ページが PDF です。文書そのものは /v1/sources/collected で了承してください")
-    links = links_of(request.page_url, _decode(data))
+    links = links_of(page_url, _decode(data))
     listed = _listed_urls(catalog)
     found = load_references() if load_references else []
     candidates: list[dict[str, Any]] = []
@@ -201,7 +251,7 @@ def list_documents(
                 "title_from": link["title_from"],
                 "link_text": link["link_text"],
                 "url": url,
-                "page_url": request.page_url,
+                "page_url": page_url,
                 "publisher": owner.name,
                 "status": status,
                 # 取り込んだ文書が名前を挙げている文書なら、その名前（参照と一覧の2つの経路で見つかった）。
@@ -211,9 +261,114 @@ def list_documents(
     return {
         "status": "candidate",
         "limits": LIMITS,
-        "page_url": request.page_url,
+        "page_url": page_url,
         "publisher": publisher.name,
         "traits": traits,
         "candidates": candidates,
         "excluded": excluded,
     }
+
+
+# ---- 読む一覧ページの一覧（ストック）と、発行元ごとの照らし合わせ ----
+
+LIST_PAGES_FILE = "list_pages.json"
+OVERLAP_LIMITS = (
+    "発行元ごとに、参照の前後の文に書かれた発行元の名前（推定）と、その発行元の一覧ページに載った文書を照らし合わせた件数。"
+    "参照の発行元は、組織を表す語で終わる語を拾っただけで、書かれていない参照・別の名前で書かれた参照は数えない。"
+    "一覧ページは登録したページだけで、その発行元の文書のすべてではない。2つの集め方は互いに独立ではない"
+    "（同じ発行元の文書どうしが参照し合う）ため、この件数から取りこぼしの数を見積もらない。"
+)
+
+
+class ListPage(BaseModel):
+    """読む一覧ページ。人がレビューしてコミットする（corpus/list_pages.json）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(min_length=1, max_length=2000)
+    label: str = Field(min_length=1, max_length=200)
+    # 発行元の名前（参照の前後の文に書かれる書き方）。参照の発行元と照らし合わせる。
+    issuer: str = Field(min_length=1, max_length=100)
+    aliases: list[str] = Field(default_factory=list, max_length=10)
+    traits: list[str] = Field(default_factory=list, max_length=10)
+    checked_on: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+
+    @property
+    def names(self) -> set[str]:
+        return {self.issuer, *self.aliases}
+
+
+class ListPages(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: int = 1
+    note: str = ""
+    pages: list[ListPage] = Field(default_factory=list)
+
+
+def load_list_pages(corpus: Path, catalog: Catalog) -> list[ListPage]:
+    """読む一覧ページを読み、URL が許した発行元のホストで、特徴が一覧にあることを確かめる。ファイルが無ければ空。"""
+    path = corpus / LIST_PAGES_FILE
+    if not path.exists():
+        return []
+    pages = ListPages.model_validate(json.loads(path.read_text(encoding="utf-8"))).pages
+    known = {t.id for t in catalog.traits}
+    seen: set[str] = set()
+    for page in pages:
+        if page.url in seen:
+            raise ValueError(f"{LIST_PAGES_FILE}: 同じ URL が2回あります: {page.url}")
+        seen.add(page.url)
+        unknown = [t for t in page.traits if t not in known]
+        if unknown:
+            raise ValueError(f"{LIST_PAGES_FILE}: 一覧にない特徴です: {unknown}")
+        publisher, problems = publisher_for(page.url, catalog, [None, *page.traits])
+        if publisher is None or publisher.fetch == "manual":
+            raise ValueError(
+                f"{LIST_PAGES_FILE}: {page.url}: " + "；".join(problems or ["自動で取得しない発行元"])
+            )
+    return pages
+
+
+def overlap_by_issuer(
+    pages: list[ListPage], results: dict[str, dict[str, Any]], found: list[Reference]
+) -> list[dict[str, Any]]:
+    """発行元ごとに、参照（一覧に無い指針・基準など）と一覧ページの文書を照らし合わせる。数を見積もらない。
+
+    - attributed：参照の前後の文に、その発行元の名前が書かれていた参照
+    - on_pages：その発行元の一覧ページに、題名が同じ文書が載っていた参照
+    - both：その両方
+    """
+    issuers: dict[str, list[ListPage]] = {}
+    for page in pages:
+        issuers.setdefault(page.issuer, []).append(page)
+    unlisted = [r for r in found if r.kind == "guideline" and not r.listed_source_id]
+    # 一覧ページの照らし合わせも、同じ参照（一覧に無い指針・基準など）に限る。法令の参照は数えない。
+    population = {r.title for r in unlisted}
+    out = []
+    for issuer, own in issuers.items():
+        names = set().union(*(p.names for p in own))
+        attributed = {r.title for r in unlisted if names & set(r.issuers)}
+        read = [results[p.url] for p in own if "candidates" in results.get(p.url, {})]
+        on_pages = {
+            c["referenced_as"]
+            for result in read
+            for c in result["candidates"]
+            if c["referenced_as"] in population
+        }
+        documents = {
+            c["url"] for result in read for c in result["candidates"] if c["status"] != "already_listed"
+        }
+        out.append(
+            {
+                "issuer": issuer,
+                "pages": [p.url for p in own],
+                "pages_read": len(read),
+                "documents_on_pages": len(documents),
+                "attributed": len(attributed),
+                "on_pages": len(on_pages),
+                "both": sorted(attributed & on_pages),
+                "attributed_only": sorted(attributed - on_pages),
+                "on_pages_only": sorted(on_pages - attributed),
+            }
+        )
+    return out

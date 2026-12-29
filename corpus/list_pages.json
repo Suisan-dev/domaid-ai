@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "note": "domaid-ai list-page --all で読む一覧ページ。発行元が文書を並べている公開のページだけを置き、人がレビューしてコミットする。issuer は参照の前後の文に書かれる発行元の名前で、参照の発行元（推定）と照らし合わせる。URL は許した発行元（catalog.json の publishers）のホストに限る。",
+  "pages": [
+    {
+      "url": "https://www.ppc.go.jp/personalinfo/legal/",
+      "label": "個人情報保護委員会 法令・ガイドライン等",
+      "issuer": "個人情報保護委員会",
+      "traits": [],
+      "checked_on": "2026-12-29"
+    },
+    {
+      "url": "https://www.mhlw.go.jp/stf/shingi/0000516275_00006.html",
+      "label": "厚生労働省 医療情報システムの安全管理に関するガイドライン",
+      "issuer": "厚生労働省",
+      "traits": ["health_data"],
+      "checked_on": "2026-12-29"
+    },
+    {
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000027272.html",
+      "label": "厚生労働省 個人情報保護（医療・介護、健康保険組合等）",
+      "issuer": "厚生労働省",
+      "traits": ["health_data"],
+      "checked_on": "2026-12-29"
+    },
+    {
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hokabunya/kenkyujigyou/i-kenkyu/index.html",
+      "label": "厚生労働省 研究に関する指針",
+      "issuer": "厚生労働省",
+      "traits": ["health_data"],
+      "checked_on": "2026-12-29"
+    },
+    {
+      "url": "https://www.soumu.go.jp/main_sosiki/cybersecurity/",
+      "label": "総務省 サイバーセキュリティ",
+      "issuer": "総務省",
+      "traits": [],
+      "checked_on": "2026-12-29"
+    },
+    {
+      "url": "https://www.digital.go.jp/resources/standard_guidelines",
+      "label": "デジタル庁 デジタル社会推進標準ガイドライン",
+      "issuer": "デジタル庁",
+      "traits": [],
+      "checked_on": "2026-12-29"
+    }
+  ]
+}
