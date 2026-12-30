@@ -33,7 +33,11 @@ Process = Literal[
 ]
 # V字モデルのテストの段階。operation は運用テスト（受入れ）。
 TestLevel = Literal["unit", "integration", "system", "operation"]
+# その決まりを負う側（2026-12-30 の方針「開発者がどこまでの責任を負うべきか」）。値の意味は docs/design.md。
+# developer（作る人）、operator（動かす人）、organization（使う組織）、platform（利用している基盤の提供者）。
+Owner = Literal["developer", "operator", "organization", "platform"]
 RASIS: tuple[str, ...] = get_args(Rasis)
+OWNERS: tuple[str, ...] = get_args(Owner)
 PROCESSES: tuple[str, ...] = get_args(Process)
 TEST_LEVELS: tuple[str, ...] = get_args(TestLevel)
 
@@ -62,6 +66,8 @@ class Requirement(BaseModel):
     rasis: list[Rasis] = Field(default_factory=list, max_length=5)
     processes: list[Process] = Field(default_factory=list, max_length=7)
     test_levels: list[TestLevel] = Field(default_factory=list, max_length=4)
+    # 決まりを負う側。分け合うものは複数。人が決めるまでは空（未分類）で、下書きの AI には書かせない。
+    owners: list[Owner] = Field(default_factory=list, max_length=4)
     # 下書きで AI が書いた、仕分けの理由（domaid の一覧にない観測の種類・故障を挙げた理由を含む）。人が確かめる手がかり。
     note: str | None = Field(default=None, max_length=1000)
 
@@ -79,6 +85,7 @@ class Requirement(BaseModel):
             ("rasis", self.rasis),
             ("processes", self.processes),
             ("test_levels", self.test_levels),
+            ("owners", self.owners),
         ):
             if len(set(values)) != len(values):
                 raise ValueError(f"{self.id}: {name} の値が重なっています")
@@ -154,6 +161,7 @@ def response(data: RequirementList, catalog: Catalog, record: IngestRecord | Non
                 "rasis": list(r.rasis),
                 "processes": list(r.processes),
                 "test_levels": list(r.test_levels),
+                "owners": list(r.owners),
                 "note": r.note,
             }
             for r in data.requirements
