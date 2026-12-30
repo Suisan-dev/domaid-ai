@@ -140,19 +140,80 @@ Fetch = Callable[[str], bytes]
 LoadReferences = Callable[[], list[Reference]]
 
 
+MAX_COVERED_REFERENCES = 30
+
+
+def covered_leads(
+    trait_id: str,
+    catalog: Catalog,
+    found: list[Reference],
+    list_pages: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """文書が既にある特徴で、モデルに探させずに出せる手がかり（Suisan-dev/domaid-ai#53 の段4）。
+
+    - from_references：その特徴を条件にする出典の文書が参照している、一覧に無い指針・基準など（参照の多い順）。
+      references に渡せば、名前で探させられる（モデルを呼ぶ）。
+    - list_pages：その特徴を条件にした、読む一覧ページ（/v1/sources/list に渡せる。モデルを呼ばない）。
+    どちらも候補の出どころで、照合には使わない。
+    """
+    documents = {d.id for s in catalog.sources if trait_id in s.applies_when for d in s.documents}
+    leads = []
+    for reference in found:
+        if reference.kind != "guideline" or reference.listed_source_id:
+            continue
+        cited = sorted({c.document_id for c in reference.citations} & documents)
+        if not cited:
+            continue
+        leads.append(
+            {
+                "title": reference.title,
+                "aliases": list(reference.aliases),
+                "cited_by": cited,
+                "citations": sum(1 for c in reference.citations if c.document_id in documents),
+                "issuers": sorted(reference.issuers, key=lambda n: -sum(reference.issuers[n].values())),
+            }
+        )
+    leads.sort(key=lambda lead: (-lead["citations"], lead["title"]))
+    return {
+        "from_references": leads[:MAX_COVERED_REFERENCES],
+        "from_references_total": len(leads),
+        "list_pages": [p for p in list_pages if trait_id in p.get("traits", [])],
+    }
+
+
 def targets(
-    request: ProposeRequest, catalog: Catalog, load_references: LoadReferences | None = None
+    request: ProposeRequest,
+    catalog: Catalog,
+    load_references: LoadReferences | None = None,
+    list_pages: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """文書を探す対象と、探さないもの（一覧の文書が既にある特徴、一覧にある参照、法令の参照）。"""
+    """文書を探す対象と、探さないもの（一覧の文書が既にある特徴、一覧にある参照、法令の参照）。
+
+    文書が既にある特徴は、モデルには探させず、取り込んだ文書の参照と読む一覧ページから手がかりを添える（段4）。
+    """
     known = {t.id: t.label for t in catalog.traits}
     covered = {t for s in catalog.sources for t in s.applies_when}
     found, skipped = [], []
+    loaded: list[list[Reference]] = []
+
+    def references_once() -> list[Reference]:
+        if not loaded:
+            loaded.append(load_references() if load_references else [])
+        return loaded[0]
+
     for trait_id in dict.fromkeys(request.traits):
         if trait_id not in known:
             raise CollectError(f"一覧にない特徴です: {trait_id}")
         if trait_id in covered:
             sources = [s.id for s in catalog.sources if trait_id in s.applies_when]
-            skipped.append({"target": trait_id, "reason": "already_covered", "source_ids": sources})
+            skipped.append(
+                {
+                    "target": trait_id,
+                    "reason": "already_covered",
+                    "source_ids": sources,
+                    **covered_leads(trait_id, catalog, references_once(), list_pages or []),
+                }
+            )
         else:
             found.append({"id": trait_id, "label": known[trait_id], "publishers": _hosts(catalog, trait_id)})
     for n, feature in enumerate(request.features, start=1):
@@ -167,7 +228,7 @@ def targets(
     if request.references:
         if load_references is None:
             raise CollectError("参照された文書を探すための断片を読めません")
-        _reference_targets(request.references, catalog, load_references(), found, skipped)
+        _reference_targets(request.references, catalog, references_once(), found, skipped)
     return found, skipped
 
 
@@ -258,10 +319,11 @@ def propose(
     model: Model,
     fetch: Fetch,
     load_references: LoadReferences | None = None,
+    list_pages: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if not request.traits and not request.features and not request.references:
         raise CollectError("traits か features か references を1つ以上指定してください")
-    wanted, skipped = targets(request, catalog, load_references)
+    wanted, skipped = targets(request, catalog, load_references, list_pages)
     hosts = sorted({p["host"] for t in wanted for p in t["publishers"]})
     if wanted and not hosts:
         raise CollectError("許す発行元（一覧の publishers）がないため、文書を探せません")
