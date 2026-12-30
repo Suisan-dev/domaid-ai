@@ -985,7 +985,7 @@
       "id": "2.3-1",
       "text": "重要な情報を取り扱うウェブページでは、通信経路を暗号化する",
       "page": "53",
-      "observation": "traffic_summary",
+      "observation": "container_log",
       "needed_fault": null,
       "confirm_by": null,
       "reviewed": false,
@@ -998,7 +998,7 @@
       "test_levels": [
         "system"
       ],
-      "note": "通信が暗号化されているかを判定に使う観測が要る。中継の集計は判定条件に使えない（domaid #311）。"
+      "note": "試験用ネットワークの中で TLS の検査の道具（testssl.sh）を1回動かし、対象が TLS を提供していることをコンテナの出力（container_log）で見る（domaid #389 の試験）。どのページが「重要な情報を取り扱う」かは試験の設定で選ぶ。平文の HTTP でも同じページを返すかは、別に要求を送って見る必要がある。2026-12-30 に traffic_summary から変えた（数字を上げる向きの仕分けの変更。人のレビューで確かめる）。"
     },
     {
       "id": "2.3-2",
