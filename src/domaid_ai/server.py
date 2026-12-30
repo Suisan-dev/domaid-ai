@@ -39,6 +39,20 @@ from .usage import BudgetExceeded, MeteredModel
 MAX_BODY = 1024 * 1024
 
 
+def _list_pages_of(store: Store, catalog) -> list[dict]:
+    """ストックの読む一覧ページ（corpus/list_pages.json）。読めなければ空にする（収集の手がかりで、処理は止めない）。"""
+    from .listing import load_list_pages
+
+    corpus = getattr(store, "corpus", None)
+    if corpus is None:
+        return []
+    try:
+        pages = load_list_pages(Path(corpus), catalog)
+    except (ValueError, OSError):
+        return []
+    return [{"url": p.url, "label": p.label, "issuer": p.issuer, "traits": p.traits} for p in pages]
+
+
 def _references_of(store: Store, catalog) -> list:
     """取り込んだ断片から、参照されている文書の名前を拾い直す（モデルも法令API も呼ばない）。"""
     from . import references as references_module
@@ -196,7 +210,14 @@ def create_app(
     def propose_endpoint(body: ProposeRequest, model: Model = Depends(require_model)):
         try:
             catalog = store.catalog()
-            return propose(body, catalog, model, fetch, lambda: _references_of(store, catalog))
+            return propose(
+                body,
+                catalog,
+                model,
+                fetch,
+                lambda: _references_of(store, catalog),
+                _list_pages_of(store, catalog),
+            )
         except CollectError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
         except ModelError as error:

@@ -483,3 +483,86 @@ def test_an_exact_title_wins_over_an_alias_and_an_ambiguous_alias_is_refused(cit
     assert target["label"] == "運用ガイドライン" and target["cited_by"] == ["synthetic-other"]
     with pytest.raises(CollectError, match="2つ以上"):
         propose(ProposeRequest(references=["保守基準"]), catalog, FakeModel(), Fetch(), lambda: found)
+
+
+def test_a_covered_trait_gets_leads_from_references_and_list_pages_without_the_model(citing):
+    model = FakeModel()
+    pages = [
+        {
+            "url": "https://www.example.go.jp/list.html",
+            "label": "架空の省 一覧",
+            "issuer": "架空省",
+            "traits": ["health_data"],
+        },
+        {
+            "url": "https://www.example.go.jp/pay.html",
+            "label": "架空の決済 一覧",
+            "issuer": "架空省",
+            "traits": ["payment"],
+        },
+    ]
+    result = propose(
+        ProposeRequest(traits=["health_data"]),
+        corpus_module.load_catalog(citing),
+        model,
+        Fetch(),
+        load_references(citing),
+        pages,
+    )
+    assert model.calls == [] and result["candidates"] == []
+    [skipped] = result["skipped"]
+    assert skipped["reason"] == "already_covered"
+    # 一覧にある「合成の安全管理ガイド」と法令は出さず、一覧に無い指針・基準などだけを、参照の多い順（同じなら題名順）に出す。
+    assert [lead["title"] for lead in skipped["from_references"]] == [
+        "架空の記録保存手引き(第2版)",
+        "架空保護に関する指針(外部提供編)",
+    ]
+    assert skipped["from_references"][0]["citations"] == 1
+    assert skipped["from_references"][0]["cited_by"] == ["synthetic-main"]
+    assert skipped["from_references_total"] == 2
+    assert [p["label"] for p in skipped["list_pages"]] == ["架空の省 一覧"]
+    # 手がかりの名前は、そのまま references に渡して探させられる。
+    model = FakeModel({"candidates": [], "not_found": []})
+    propose(
+        ProposeRequest(references=[skipped["from_references"][0]["title"]]),
+        corpus_module.load_catalog(citing),
+        model,
+        Fetch(),
+        load_references(citing),
+    )
+    assert model.calls[0]["payload"]["targets"][0]["id"] == "reference:1"
+
+
+def test_leads_are_empty_without_references_or_pages(allowed):
+    result = propose(
+        ProposeRequest(traits=["health_data"]), corpus_module.load_catalog(allowed), FakeModel(), Fetch()
+    )
+    assert result["skipped"][0]["from_references"] == [] and result["skipped"][0]["list_pages"] == []
+
+
+def test_http_route_adds_list_pages_from_the_stock_file(citing):
+    import json as _json
+
+    (citing / "list_pages.json").write_text(
+        _json.dumps(
+            {
+                "schema_version": 1,
+                "pages": [
+                    {
+                        "url": "https://www.example.go.jp/list.html",
+                        "label": "架空の省 一覧",
+                        "issuer": "架空省",
+                        "traits": ["health_data"],
+                        "checked_on": "2026-12-30",
+                    }
+                ],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    c = TestClient(create_app(token=TOKEN, corpus=citing, model=FakeModel(), fetch=Fetch()))
+    r = c.post("/v1/sources/propose", headers={"X-Domaid-AI-Token": TOKEN}, json={"traits": ["health_data"]})
+    skipped = r.json()["skipped"][0]
+    assert r.status_code == 200 and skipped["list_pages"][0]["url"] == "https://www.example.go.jp/list.html"
+    assert skipped["from_references_total"] == 2
