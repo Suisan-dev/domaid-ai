@@ -32,6 +32,7 @@ OBSERVATION_KINDS: dict[str, str] = {
     "browser_header": JUDGED,
     "browser_cookie": JUDGED,
     "sent_mail": JUDGED,
+    "session_id_randomness": JUDGED,
     "screen_structure": JUDGED,
     "http_exchanges": JUDGED,
     "program_observation": JUDGED,

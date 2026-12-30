@@ -72,6 +72,10 @@
     "support": "judged"
   },
   {
+    "id": "session_id_randomness",
+    "support": "judged"
+  },
+  {
     "id": "screen_structure",
     "support": "judged"
   },
