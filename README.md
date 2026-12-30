@@ -2,7 +2,7 @@
 
 ## English summary
 
-domaid-ai is the Python companion to domaid, an open verification framework where the AI proposes tests but only observed execution records decide pass/fail, with results separated into observed fact, AI estimate, human claim, and unconfirmed. Licensed under MIT. Documentation is currently in Japanese; an English getting-started guide is planned.
+domaid-ai is the Python companion to domaid, an open verification framework where the AI proposes tests but only observed execution records decide pass/fail, with results separated into observed fact, AI estimate, human claim, and unconfirmed. It serves the direction set for domaid on 2026-12-30: quality assurance for software built with AI, a clearer boundary of developer responsibility, and — as the destination — a check an individual can run before publishing. What is not built yet: retrieval here is lexical (character 2-grams and word overlap), not learned; the ingested documents are mostly Japanese; and nothing here identifies dangerous initial states. See the gap list in [domaid docs/requirements.md](https://github.com/Suisan-dev/domaid/blob/main/docs/requirements.md) (Japanese). Licensed under MIT. Documentation is currently in Japanese; an English getting-started guide is planned.
 
 [domaid](https://github.com/Suisan-dev/domaid)に組み込むAIエージェント。モデルは Claude（Anthropic API）か OpenAI API を、運営者が環境変数で選ぶ。
 
