@@ -159,6 +159,25 @@ def test_axes_are_returned_and_default_to_empty(corpus):
     assert (second["rasis"], second["processes"], second["test_levels"]) == ([], [], [])
 
 
+def test_owners_are_returned_and_default_to_unassigned(corpus):
+    data = valid(sha_of(corpus))
+    data["requirements"][0]["owners"] = ["developer", "operator"]
+    write(corpus, data)
+    body = get(corpus).json()
+    assert body["requirements"][0]["owners"] == ["developer", "operator"]
+    # 人が決めていない要求は空（未分類）のまま返す。
+    assert body["requirements"][1]["owners"] == []
+
+
+def test_lists_in_the_repository_leave_owners_unassigned():
+    # 負う側は人が決める。コミット済みの一覧に、AI の下書きのまま値が入っていないことを確かめる。
+    folder = REPO_CORPUS / "requirements"
+    for path in sorted(folder.glob("*.json")):
+        loaded = requirements.load(REPO_CORPUS, path.stem)
+        assert loaded is not None
+        assert all(r.owners == [] or r.reviewed for r in loaded.requirements), path.name
+
+
 @pytest.mark.parametrize(
     "field, value",
     [
@@ -166,6 +185,8 @@ def test_axes_are_returned_and_default_to_empty(corpus):
         ("processes", ["coding"]),
         ("test_levels", ["acceptance"]),
         ("rasis", ["security", "security"]),
+        ("owners", ["vendor"]),
+        ("owners", ["developer", "developer"]),
     ],
 )
 def test_unknown_or_repeated_axis_values_are_rejected(corpus, field, value):
